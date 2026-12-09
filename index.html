@@ -9,44 +9,52 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#080d19;color:white;font-family:Arial,sans-serif;overflow:hidden;touch-action:none}
-.app{height:100dvh;max-width:650px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.app{height:100dvh;max-width:650px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
 header{display:flex;justify-content:space-between;align-items:center}
 .logo{font-size:22px;font-weight:900;color:#65f5c2}
-.logo span{color:#fff}
 .tag{font-size:10px;color:#65f5c2;border:1px solid #285e51;padding:7px 10px;border-radius:20px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#131f32;border:1px solid #263b53;border-radius:13px;padding:9px;text-align:center}
+.stat{background:#131f32;border:1px solid #263b53;border-radius:13px;padding:8px;text-align:center}
 .stat small{display:block;color:#91a8c4;font-size:10px}
 .stat strong{font-size:20px;color:#65f5c2}
-.mission{background:#14243a;border:1px solid #29435b;padding:11px;border-radius:13px}
+.mission,.settings{background:#14243a;border:1px solid #29435b;padding:10px;border-radius:13px}
 .mission-top{display:flex;justify-content:space-between;font-size:12px;font-weight:bold}
 .mission p{font-size:11px;color:#a8bad0;margin:6px 0}
 .bar{height:7px;background:#26374e;border-radius:10px;overflow:hidden}
 .bar div{height:100%;width:0;background:#65f5c2;transition:width .2s}
-.board-wrap{flex:1;min-height:180px;position:relative;background:#0d1728;border:1px solid #263c53;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.board-wrap{flex:1;min-height:140px;position:relative;background:#0d1728;border:1px solid #263c53;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center}
 canvas{width:100%;height:100%;display:block}
-.overlay{position:absolute;inset:0;background:#07101ddd;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
-.overlay-card{max-width:300px}
-.overlay h2{font-size:27px;color:#65f5c2;margin:0 0 8px}
+.overlay{position:absolute;inset:0;background:#07101deF;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:5;overflow:auto}
+.overlay-card{width:100%;max-width:330px}
+.overlay h2{font-size:26px;color:#65f5c2;margin:0 0 8px}
 .overlay p{color:#a8bad0;font-size:13px;line-height:1.5}
-button{border:0;border-radius:13px;padding:13px 20px;font-weight:900;font-size:14px;background:linear-gradient(135deg,#65f5c2,#3bbbd2);color:#07151b}
-.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 5px 8px}
-.joy-area{display:flex;align-items:center;gap:12px}
-.joy{width:130px;height:130px;flex-shrink:0;border-radius:50%;border:3px solid #3b6573;background:radial-gradient(circle,#1b3c4c,#101b2b 70%);position:relative;box-shadow:inset 0 0 20px #0008,0 0 18px #65f5c222;touch-action:none}
-.joy:before{content:"";position:absolute;inset:17px;border:1px dashed #4b7180;border-radius:50%}
-.knob{position:absolute;width:48px;height:48px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#8affd5,#25a98e);box-shadow:0 4px 15px #0008;border:3px solid #d2fff0;pointer-events:none}
-.joy-label{font-size:10px;color:#91a8c4;text-align:center;line-height:1.6}
-.actions{display:flex;flex-direction:column;gap:8px;min-width:105px}
-.actions button{padding:12px 8px;font-size:12px}
+button{border:0;border-radius:12px;padding:12px 15px;font-weight:900;font-size:13px;background:linear-gradient(135deg,#65f5c2,#3bbbd2);color:#07151b;cursor:pointer}
 .secondary{background:#23364d;color:white;border:1px solid #3b526a}
-.footer{text-align:center;color:#647c98;font-size:10px;padding-bottom:3px}
-@media(max-height:650px){.app{gap:6px;padding:8px}.joy{width:105px;height:105px}.knob{width:40px;height:40px}.stat{padding:5px}.mission{padding:7px}}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 2px}
+.control-zone{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:112px}
+.joy{width:112px;height:112px;flex-shrink:0;border-radius:50%;border:3px solid #3b6573;background:radial-gradient(circle,#1b3c4c,#101b2b 70%);position:relative;box-shadow:inset 0 0 20px #0008,0 0 18px #65f5c222;touch-action:none}
+.joy:before{content:"";position:absolute;inset:15px;border:1px dashed #4b7180;border-radius:50%}
+.knob{position:absolute;width:44px;height:44px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#8affd5,#25a98e);border:3px solid #d2fff0;pointer-events:none}
+.dpad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,42px);gap:5px}
+.dpad button{padding:0;font-size:19px;border-radius:10px;background:#24465a;color:#8fffd7;border:1px solid #4b8490}
+.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
+.actions{display:flex;flex-direction:column;gap:6px;min-width:100px}
+.actions button{padding:10px 7px;font-size:11px}
+.hint{text-align:center;color:#91a8c4;font-size:10px;min-height:13px}
+.footer{text-align:center;color:#647c98;font-size:10px;padding-bottom:2px}
+.settings h3{margin:3px 0 10px;color:#65f5c2}
+.option{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff15;font-size:13px}
+.option:last-child{border:0}
+.choice{display:flex;gap:5px;flex-wrap:wrap}
+.choice button{padding:8px;font-size:10px;background:#263b53;color:white}
+.choice button.selected{background:#65f5c2;color:#07151b}
+@media(max-height:620px){.app{padding:7px;gap:5px}.joy{width:90px;height:90px}.knob{width:37px;height:37px}.control-zone{min-height:92px}.dpad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,35px)}.stat{padding:5px}}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
- <div class="logo">SNAKE <span>2</span></div>
+ <div class="logo">SNAKE <span style="color:white">2</span></div>
  <div class="tag">● OFFLINE ARCADE</div>
 </header>
 
@@ -58,7 +66,7 @@ button{border:0;border-radius:13px;padding:13px 20px;font-weight:900;font-size:1
 
 <div class="mission">
  <div class="mission-top"><span id="missionTitle">MISSION 1</span><span id="missionCount">0 / 5 FOOD</span></div>
- <p id="missionText">Collect 5 food and complete your first mission!</p>
+ <p id="missionText">Collect food to complete your mission.</p>
  <div class="bar"><div id="progress"></div></div>
 </div>
 
@@ -67,53 +75,49 @@ button{border:0;border-radius:13px;padding:13px 20px;font-weight:900;font-size:1
  <div class="overlay" id="overlay">
   <div class="overlay-card">
    <h2 id="overlayTitle">SNAKE 2</h2>
-   <p id="overlayText">Control your snake with the circular steering wheel. Complete missions and unlock new levels!</p>
+   <p id="overlayText">Choose your control style in Settings. Collect food, complete missions and unlock levels!</p>
    <button id="startBtn">START GAME</button>
   </div>
  </div>
 </div>
 
+<div class="hint" id="hint">Choose your control style in Settings</div>
 <div class="controls">
- <div class="joy-area">
-  <div>
-   <div class="joy" id="joy">
-    <div class="knob" id="knob"></div>
-   </div>
-   <div class="joy-label">360° SMOOTH STEERING</div>
+ <div class="control-zone" id="controlZone">
+  <div class="joy" id="joy">
+   <div class="knob" id="knob"></div>
   </div>
  </div>
  <div class="actions">
-  <button id="pauseBtn" class="secondary">Ⅱ PAUSE</button>
-  <button id="restartBtn" class="secondary">↻ RESTART</button>
-  <button id="soundBtn" class="secondary">♫ SOUND ON</button>
+  <button class="secondary" id="pauseBtn">Ⅱ PAUSE</button>
+  <button class="secondary" id="restartBtn">↻ RESTART</button>
+  <button class="secondary" id="settingsBtn">⚙ SETTINGS</button>
  </div>
 </div>
-<div class="footer">DRAG THE STEERING • COLLECT FOOD • UNLOCK LEVELS</div>
+<div class="footer">SNAKE 2 • PLAY OFFLINE • COMPLETE MISSIONS</div>
 </div>
 
 <script>
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
+const canvas=$("game"),ctx=canvas.getContext("2d");
 const missions=[
- {food:5,score:50,name:"FIRST HUNT",text:"Collect 5 food to complete Level 1."},
- {food:8,score:100,name:"FOOD MASTER",text:"Collect 8 food to complete Level 2."},
- {food:12,score:180,name:"SPEED CHALLENGE",text:"Collect 12 food to complete Level 3."},
- {food:15,score:250,name:"SNAKE EXPERT",text:"Collect 15 food to complete Level 4."},
- {food:20,score:350,name:"SNAKE LEGEND",text:"Collect 20 food to complete Level 5."}
+ {food:5,score:50,name:"FIRST HUNT"},
+ {food:8,score:100,name:"FOOD MASTER"},
+ {food:12,score:180,name:"SPEED CHALLENGE"},
+ {food:15,score:250,name:"SNAKE EXPERT"},
+ {food:20,score:350,name:"SNAKE LEGEND"}
 ];
-let level=1,score=0,best=Number(localStorage.getItem("snake2best")||0);
-let snake=[],food={x:10,y:10},dir={x:1,y:0},queued={x:1,y:0};
-let running=false,paused=false,gameOver=false,foodCount=0;
-let last=0,acc=0,cell=20,cols=20,rows=20;
-let steering={x:0,y:0,active:false};
-let sound=true,audio=null;
-
+let level=1,score=0,foodCount=0,best=Number(localStorage.getItem("snake2best")||0);
+let snake=[],food={x:5,y:5},dir={x:1,y:0},queued={x:1,y:0};
+let running=false,paused=false,over=false,acc=0,last=0;
+let cols=20,rows=20,cell=20;
+let mode=localStorage.getItem("snake2control")||"wheel";
+let sensitivity=localStorage.getItem("snake2sensitivity")||"normal";
+let steer={x:0,y:0,active:false},audio=null,sound=true;
 $("best").textContent=best;
 
 function resize(){
- const r=canvas.getBoundingClientRect();
- const dpr=Math.min(devicePixelRatio||1,2);
+ const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
  canvas.width=Math.max(1,Math.floor(r.width*dpr));
  canvas.height=Math.max(1,Math.floor(r.height*dpr));
  ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -134,7 +138,7 @@ function reset(){
 }
 function spawnFood(){
  for(let i=0;i<500;i++){
-  let p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};
+  const p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};
   if(!snake.some(s=>s.x===p.x&&s.y===p.y)){food=p;return}
  }
 }
@@ -142,69 +146,72 @@ function updateUI(){
  $("score").textContent=score;
  $("level").textContent=level;
  $("best").textContent=best;
- let m=missions[Math.min(level-1,missions.length-1)];
+ const m=missions[Math.min(level-1,missions.length-1)];
  $("missionTitle").textContent="MISSION "+level+" • "+m.name;
  $("missionCount").textContent=foodCount+" / "+m.food+" FOOD";
- $("missionText").textContent=m.text;
+ $("missionText").textContent="Collect "+m.food+" food and score "+m.score+" points.";
  $("progress").style.width=Math.min(100,foodCount/m.food*100)+"%";
 }
+function setDirection(x,y){
+ if(x===-dir.x&&y===-dir.y)return;
+ queued={x,y};
+}
 function start(){
- if(level===1&&score===0&&foodCount===0)reset();
- running=true;paused=false;gameOver=false;
+ if(over){level=1;reset();over=false}
+ if(score===0&&foodCount===0&&snake.length===0)reset();
+ running=true;paused=false;
  $("overlay").style.display="none";
  $("pauseBtn").textContent="Ⅱ PAUSE";
  last=performance.now();requestAnimationFrame(loop);
 }
-function showOverlay(title,text,button){
+function overlay(title,msg,btn,action){
+ running=false;
  $("overlayTitle").textContent=title;
- $("overlayText").textContent=text;
- $("startBtn").textContent=button;
+ $("overlayText").textContent=msg;
+ $("startBtn").textContent=btn;
+ $("startBtn").onclick=action;
  $("overlay").style.display="flex";
 }
-function endGame(){
- running=false;gameOver=true;
- showOverlay("GAME OVER","Your score: "+score+". Try again and complete your mission!","PLAY AGAIN");
-}
-function completeLevel(){
- running=false;
- let reward=level*25;
- showOverlay("LEVEL COMPLETE!","Amazing! You earned "+reward+" bonus coins. Next level unlocked!","NEXT LEVEL");
- $("startBtn").onclick=nextLevel;
+function gameOver(){
+ over=true;
+ overlay("GAME OVER","Your score: "+score+". Try again and complete the mission!","PLAY AGAIN",()=>{
+  level=1;reset();over=false;start();
+ });
 }
 function nextLevel(){
  level=Math.min(level+1,missions.length);
- reset();$("startBtn").onclick=start;start();
+ reset();over=false;start();
+}
+function completeLevel(){
+ const reward=level*25;
+ overlay("LEVEL COMPLETE!","Amazing! You earned "+reward+" bonus coins. Next level unlocked!","NEXT LEVEL",nextLevel);
 }
 function tick(){
- if(steering.active){
-  const ax=Math.abs(steering.x),ay=Math.abs(steering.y);
-  if(Math.max(ax,ay)>.28){
-   let nd;
-   if(ax>ay)nd={x:steering.x>0?1:-1,y:0};
-   else nd={x:0,y:steering.y>0?1:-1};
-   if(!(nd.x===-dir.x&&nd.y===-dir.y))queued=nd;
+ if(mode==="wheel"&&steer.active){
+  const ax=Math.abs(steer.x),ay=Math.abs(steer.y);
+  if(Math.max(ax,ay)>.2){
+   if(ax>ay)setDirection(steer.x>0?1:-1,0);
+   else setDirection(0,steer.y>0?1:-1);
   }
  }
  if(!(queued.x===-dir.x&&queued.y===-dir.y))dir=queued;
  const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
- if(head.x<0||head.y<0||head.x>=cols||head.y>=rows){endGame();return}
+ if(head.x<0||head.y<0||head.x>=cols||head.y>=rows){gameOver();return}
  const eating=head.x===food.x&&head.y===food.y;
  const body=eating?snake:snake.slice(0,-1);
- if(body.some(s=>s.x===head.x&&s.y===head.y)){endGame();return}
+ if(body.some(s=>s.x===head.x&&s.y===head.y)){gameOver();return}
  snake.unshift(head);
  if(eating){
   score+=10;foodCount++;
   if(score>best){best=score;localStorage.setItem("snake2best",best)}
-  spawnFood();playTone(650);
-  updateUI();
-  let m=missions[Math.min(level-1,missions.length-1)];
+  spawnFood();tone(650);updateUI();
+  const m=missions[Math.min(level-1,missions.length-1)];
   if(foodCount>=m.food&&score>=m.score){completeLevel();return}
  }else snake.pop();
 }
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;
- ctx.clearRect(0,0,w,h);
- ctx.fillStyle="#0b1627";ctx.fillRect(0,0,w,h);
+ ctx.clearRect(0,0,w,h);ctx.fillStyle="#0b1627";ctx.fillRect(0,0,w,h);
  for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){
   if((x+y)%2===0){ctx.fillStyle="#ffffff05";ctx.fillRect(x*cell,y*cell,cell,cell)}
  }
@@ -214,62 +221,129 @@ function draw(){
   const pad=cell*.09;
   ctx.fillStyle=i===0?"#a6ffcf":i%2?"#37d6a0":"#20aa83";
   ctx.shadowColor="#40ffc0";ctx.shadowBlur=i===0?12:4;
-  roundRect(ctx,s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2,cell*.28);ctx.fill();
-  if(i===0){
-   ctx.shadowBlur=0;ctx.fillStyle="#06251d";
-   let ex=(s.x+.5)*cell,ey=(s.y+.5)*cell;
-   ctx.beginPath();ctx.arc(ex+dir.x*cell*.18-dir.y*cell*.18,ey+dir.y*cell*.18+dir.x*cell*.18,cell*.07,0,7);ctx.fill();
-   ctx.beginPath();ctx.arc(ex+dir.x*cell*.18+dir.y*cell*.18,ey+dir.y*cell*.18-dir.x*cell*.18,cell*.07,0,7);ctx.fill();
-  }
+  ctx.beginPath();ctx.roundRect(s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2,cell*.28);ctx.fill();
  });
  ctx.shadowBlur=0;
 }
-function roundRect(c,x,y,w,h,r){
- c.beginPath();c.roundRect(x,y,w,h,r);
-}
 function loop(t){
  if(!running||paused)return;
- let dt=Math.min(t-last,100);last=t;acc+=dt;
- let speed=Math.max(65,145-(level-1)*12);
- while(acc>=speed){tick();acc-=speed;if(!running)break}
+ acc+=Math.min(t-last,100);last=t;
+ const base=sensitivity==="slow"?175:sensitivity==="fast"?95:135;
+ const speed=Math.max(65,base-(level-1)*8);
+ while(acc>=speed){acc-=speed;tick();if(!running)break}
  draw();
  if(running)requestAnimationFrame(loop);
 }
-function playTone(freq){
+function tone(freq){
  if(!sound)return;
- try{audio=audio||new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.value=.035;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.07)}catch(e){}
+ try{
+  audio=audio||new AudioContext();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.frequency.value=freq;g.gain.value=.03;o.connect(g);g.connect(audio.destination);
+  o.start();o.stop(audio.currentTime+.07);
+ }catch(e){}
+}
+
+function renderControl(){
+ const zone=$("controlZone");
+ zone.innerHTML="";
+ if(mode==="wheel"){
+  zone.innerHTML='<div class="joy" id="joy"><div class="knob" id="knob"></div></div>';
+  bindWheel();
+  $("hint").textContent="Drag the steering wheel in any direction";
+ }else if(mode==="buttons"){
+  zone.innerHTML='<div class="dpad"><button class="up" data-dir="0,-1">▲</button><button class="left" data-dir="-1,0">◀</button><button class="down" data-dir="0,1">▼</button><button class="right" data-dir="1,0">▶</button></div>';
+  zone.querySelectorAll("[data-dir]").forEach(b=>{
+   const change=e=>{e.preventDefault();const v=b.dataset.dir.split(",").map(Number);setDirection(v[0],v[1])};
+   b.addEventListener("pointerdown",change);
+  });
+  $("hint").textContent="Tap the direction buttons to turn";
+ }else{
+  zone.innerHTML='<div style="font-size:12px;color:#65f5c2;text-align:center">SWIPE<br><span style="font-size:10px;color:#91a8c4">Swipe on the game screen</span></div>';
+  $("hint").textContent="Swipe on the game board to change direction";
+ }
+}
+function bindWheel(){
+ const joy=$("joy"),knob=$("knob");
+ if(!joy)return;
+ function move(e){
+  const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,d=Math.hypot(dx,dy);
+  if(d>lim){dx=dx/d*lim;dy=dy/d*lim}
+  steer.x=dx/lim;steer.y=dy/lim;steer.active=true;
+  knob.style.left=(50+steer.x*34)+"%";knob.style.top=(50+steer.y*34)+"%";
+ }
+ function release(){steer.active=false;steer.x=0;steer.y=0;knob.style.left="50%";knob.style.top="50%"}
+ joy.addEventListener("pointerdown",e=>{joy.setPointerCapture(e.pointerId);move(e)});
+ joy.addEventListener("pointermove",e=>{if(e.buttons||e.pressure>0)move(e)});
+ joy.addEventListener("pointerup",release);joy.addEventListener("pointercancel",release);
+}
+function showSettings(){
+ running=false;paused=false;
+ const modeNames={wheel:"Steering Wheel",buttons:"Direction Buttons",swipe:"Touch / Swipe"};
+ overlay("GAME SETTINGS","Choose your preferred controls and movement speed.","SAVE SETTINGS",()=>{
+  localStorage.setItem("snake2control",mode);
+  localStorage.setItem("snake2sensitivity",sensitivity);
+  renderControl();
+  $("startBtn").onclick=start;
+  $("overlay").style.display="none";
+ });
+ $("overlayText").innerHTML=
+ '<div class="settings"><h3>CONTROL MODE</h3><div class="choice">'+
+ '<button data-mode="wheel">Wheel</button><button data-mode="buttons">Buttons</button><button data-mode="swipe">Swipe</button>'+
+ '</div><h3 style="margin-top:18px">SENSITIVITY / SPEED</h3><div class="choice">'+
+ '<button data-speed="slow">Slow</button><button data-speed="normal">Normal</button><button data-speed="fast">Fast</button>'+
+ '</div><p style="font-size:10px">Your choice will be saved on this device.</p></div>';
+ const updateChoices=()=>{
+  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.mode===mode));
+  document.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("selected",b.dataset.speed===sensitivity));
+ };
+ document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;updateChoices()});
+ document.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>{sensitivity=b.dataset.speed;updateChoices()});
+ updateChoices();
+ $("startBtn").onclick=()=>{
+  localStorage.setItem("snake2control",mode);
+  localStorage.setItem("snake2sensitivity",sensitivity);
+  renderControl();$("overlay").style.display="none";
+  running=false;paused=false;start();
+ };
 }
 $("startBtn").onclick=start;
 $("pauseBtn").onclick=()=>{
- if(!running&&!paused)return;
- if(!paused){paused=true;running=false;$("pauseBtn").textContent="▶ RESUME";showOverlay("PAUSED","Take a break. Your snake is waiting!","RESUME");$("startBtn").onclick=()=>{running=true;paused=false;$("overlay").style.display="none";$("pauseBtn").textContent="Ⅱ PAUSE";last=performance.now();requestAnimationFrame(loop)}}
- else $("startBtn").click();
+ if(running){
+  running=false;paused=true;
+  overlay("PAUSED","Your snake is waiting. Resume when ready!","RESUME",()=>{
+   paused=false;running=true;$("overlay").style.display="none";
+   last=performance.now();requestAnimationFrame(loop);
+  });
+ }else if(paused){
+  paused=false;running=true;$("overlay").style.display="none";
+  last=performance.now();requestAnimationFrame(loop);
+ }
 };
 $("restartBtn").onclick=()=>{
- level=1;reset();$("startBtn").onclick=start;
- showOverlay("SNAKE 2","Ready for a new adventure? Complete missions and unlock levels!","START GAME");
- running=false;paused=false;
+ running=false;paused=false;over=false;level=1;reset();
+ overlay("SNAKE 2","Ready for a new adventure?","START GAME",start);
 };
-$("soundBtn").onclick=()=>{sound=!sound;$("soundBtn").textContent=sound?"♫ SOUND ON":"♫ SOUND OFF"};
-const joy=$("joy"),knob=$("knob");
-function steer(e){
- const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- let dx=e.clientX-cx,dy=e.clientY-cy;
- const max=r.width*.34,dist=Math.hypot(dx,dy);
- if(dist>max){dx=dx/dist*max;dy=dy/dist*max}
- steering.x=dx/max;steering.y=dy/max;steering.active=true;
- knob.style.left=(50+steering.x*34)+"%";
- knob.style.top=(50+steering.y*34)+"%";
-}
-function release(){
- steering.active=false;steering.x=0;steering.y=0;
- knob.style.left="50%";knob.style.top="50%";
-}
-joy.addEventListener("pointerdown",e=>{joy.setPointerCapture(e.pointerId);steer(e)});
-joy.addEventListener("pointermove",e=>{if(e.buttons||e.pressure>0)steer(e)});
-joy.addEventListener("pointerup",release);
-joy.addEventListener("pointercancel",release);
-reset();resize();
+$("settingsBtn").onclick=showSettings;
+
+let swipeStart=null;
+canvas.addEventListener("pointerdown",e=>{
+ if(mode!=="swipe")return;
+ swipeStart={x:e.clientX,y:e.clientY};
+});
+canvas.addEventListener("pointerup",e=>{
+ if(mode!=="swipe"||!swipeStart)return;
+ const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;
+ if(Math.max(Math.abs(dx),Math.abs(dy))>12){
+  if(Math.abs(dx)>Math.abs(dy))setDirection(dx>0?1:-1,0);
+  else setDirection(0,dy>0?1:-1);
+ }
+ swipeStart=null;
+});
+renderControl();
+reset();
+resize();
 </script>
 </body>
 </html>
