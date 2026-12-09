@@ -1,0 +1,275 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d19">
+<title>Snake 2 - Gaming World</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#080d19;color:white;font-family:Arial,sans-serif;overflow:hidden;touch-action:none}
+.app{height:100dvh;max-width:650px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:22px;font-weight:900;color:#65f5c2}
+.logo span{color:#fff}
+.tag{font-size:10px;color:#65f5c2;border:1px solid #285e51;padding:7px 10px;border-radius:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#131f32;border:1px solid #263b53;border-radius:13px;padding:9px;text-align:center}
+.stat small{display:block;color:#91a8c4;font-size:10px}
+.stat strong{font-size:20px;color:#65f5c2}
+.mission{background:#14243a;border:1px solid #29435b;padding:11px;border-radius:13px}
+.mission-top{display:flex;justify-content:space-between;font-size:12px;font-weight:bold}
+.mission p{font-size:11px;color:#a8bad0;margin:6px 0}
+.bar{height:7px;background:#26374e;border-radius:10px;overflow:hidden}
+.bar div{height:100%;width:0;background:#65f5c2;transition:width .2s}
+.board-wrap{flex:1;min-height:180px;position:relative;background:#0d1728;border:1px solid #263c53;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center}
+canvas{width:100%;height:100%;display:block}
+.overlay{position:absolute;inset:0;background:#07101ddd;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
+.overlay-card{max-width:300px}
+.overlay h2{font-size:27px;color:#65f5c2;margin:0 0 8px}
+.overlay p{color:#a8bad0;font-size:13px;line-height:1.5}
+button{border:0;border-radius:13px;padding:13px 20px;font-weight:900;font-size:14px;background:linear-gradient(135deg,#65f5c2,#3bbbd2);color:#07151b}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:4px 5px 8px}
+.joy-area{display:flex;align-items:center;gap:12px}
+.joy{width:130px;height:130px;flex-shrink:0;border-radius:50%;border:3px solid #3b6573;background:radial-gradient(circle,#1b3c4c,#101b2b 70%);position:relative;box-shadow:inset 0 0 20px #0008,0 0 18px #65f5c222;touch-action:none}
+.joy:before{content:"";position:absolute;inset:17px;border:1px dashed #4b7180;border-radius:50%}
+.knob{position:absolute;width:48px;height:48px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#8affd5,#25a98e);box-shadow:0 4px 15px #0008;border:3px solid #d2fff0;pointer-events:none}
+.joy-label{font-size:10px;color:#91a8c4;text-align:center;line-height:1.6}
+.actions{display:flex;flex-direction:column;gap:8px;min-width:105px}
+.actions button{padding:12px 8px;font-size:12px}
+.secondary{background:#23364d;color:white;border:1px solid #3b526a}
+.footer{text-align:center;color:#647c98;font-size:10px;padding-bottom:3px}
+@media(max-height:650px){.app{gap:6px;padding:8px}.joy{width:105px;height:105px}.knob{width:40px;height:40px}.stat{padding:5px}.mission{padding:7px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="logo">SNAKE <span>2</span></div>
+ <div class="tag">● OFFLINE ARCADE</div>
+</header>
+
+<div class="stats">
+ <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
+ <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
+ <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
+</div>
+
+<div class="mission">
+ <div class="mission-top"><span id="missionTitle">MISSION 1</span><span id="missionCount">0 / 5 FOOD</span></div>
+ <p id="missionText">Collect 5 food and complete your first mission!</p>
+ <div class="bar"><div id="progress"></div></div>
+</div>
+
+<div class="board-wrap" id="boardWrap">
+ <canvas id="game"></canvas>
+ <div class="overlay" id="overlay">
+  <div class="overlay-card">
+   <h2 id="overlayTitle">SNAKE 2</h2>
+   <p id="overlayText">Control your snake with the circular steering wheel. Complete missions and unlock new levels!</p>
+   <button id="startBtn">START GAME</button>
+  </div>
+ </div>
+</div>
+
+<div class="controls">
+ <div class="joy-area">
+  <div>
+   <div class="joy" id="joy">
+    <div class="knob" id="knob"></div>
+   </div>
+   <div class="joy-label">360° SMOOTH STEERING</div>
+  </div>
+ </div>
+ <div class="actions">
+  <button id="pauseBtn" class="secondary">Ⅱ PAUSE</button>
+  <button id="restartBtn" class="secondary">↻ RESTART</button>
+  <button id="soundBtn" class="secondary">♫ SOUND ON</button>
+ </div>
+</div>
+<div class="footer">DRAG THE STEERING • COLLECT FOOD • UNLOCK LEVELS</div>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+const missions=[
+ {food:5,score:50,name:"FIRST HUNT",text:"Collect 5 food to complete Level 1."},
+ {food:8,score:100,name:"FOOD MASTER",text:"Collect 8 food to complete Level 2."},
+ {food:12,score:180,name:"SPEED CHALLENGE",text:"Collect 12 food to complete Level 3."},
+ {food:15,score:250,name:"SNAKE EXPERT",text:"Collect 15 food to complete Level 4."},
+ {food:20,score:350,name:"SNAKE LEGEND",text:"Collect 20 food to complete Level 5."}
+];
+let level=1,score=0,best=Number(localStorage.getItem("snake2best")||0);
+let snake=[],food={x:10,y:10},dir={x:1,y:0},queued={x:1,y:0};
+let running=false,paused=false,gameOver=false,foodCount=0;
+let last=0,acc=0,cell=20,cols=20,rows=20;
+let steering={x:0,y:0,active:false};
+let sound=true,audio=null;
+
+$("best").textContent=best;
+
+function resize(){
+ const r=canvas.getBoundingClientRect();
+ const dpr=Math.min(devicePixelRatio||1,2);
+ canvas.width=Math.max(1,Math.floor(r.width*dpr));
+ canvas.height=Math.max(1,Math.floor(r.height*dpr));
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ cols=Math.max(10,Math.floor(r.width/20));
+ rows=Math.max(10,Math.floor(r.height/20));
+ cell=Math.min(r.width/cols,r.height/rows);
+ draw();
+}
+new ResizeObserver(resize).observe(canvas);
+
+function reset(){
+ score=0;foodCount=0;
+ snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)},
+ {x:Math.floor(cols/2)-1,y:Math.floor(rows/2)},
+ {x:Math.floor(cols/2)-2,y:Math.floor(rows/2)}];
+ dir={x:1,y:0};queued={x:1,y:0};
+ spawnFood();updateUI();
+}
+function spawnFood(){
+ for(let i=0;i<500;i++){
+  let p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};
+  if(!snake.some(s=>s.x===p.x&&s.y===p.y)){food=p;return}
+ }
+}
+function updateUI(){
+ $("score").textContent=score;
+ $("level").textContent=level;
+ $("best").textContent=best;
+ let m=missions[Math.min(level-1,missions.length-1)];
+ $("missionTitle").textContent="MISSION "+level+" • "+m.name;
+ $("missionCount").textContent=foodCount+" / "+m.food+" FOOD";
+ $("missionText").textContent=m.text;
+ $("progress").style.width=Math.min(100,foodCount/m.food*100)+"%";
+}
+function start(){
+ if(level===1&&score===0&&foodCount===0)reset();
+ running=true;paused=false;gameOver=false;
+ $("overlay").style.display="none";
+ $("pauseBtn").textContent="Ⅱ PAUSE";
+ last=performance.now();requestAnimationFrame(loop);
+}
+function showOverlay(title,text,button){
+ $("overlayTitle").textContent=title;
+ $("overlayText").textContent=text;
+ $("startBtn").textContent=button;
+ $("overlay").style.display="flex";
+}
+function endGame(){
+ running=false;gameOver=true;
+ showOverlay("GAME OVER","Your score: "+score+". Try again and complete your mission!","PLAY AGAIN");
+}
+function completeLevel(){
+ running=false;
+ let reward=level*25;
+ showOverlay("LEVEL COMPLETE!","Amazing! You earned "+reward+" bonus coins. Next level unlocked!","NEXT LEVEL");
+ $("startBtn").onclick=nextLevel;
+}
+function nextLevel(){
+ level=Math.min(level+1,missions.length);
+ reset();$("startBtn").onclick=start;start();
+}
+function tick(){
+ if(steering.active){
+  const ax=Math.abs(steering.x),ay=Math.abs(steering.y);
+  if(Math.max(ax,ay)>.28){
+   let nd;
+   if(ax>ay)nd={x:steering.x>0?1:-1,y:0};
+   else nd={x:0,y:steering.y>0?1:-1};
+   if(!(nd.x===-dir.x&&nd.y===-dir.y))queued=nd;
+  }
+ }
+ if(!(queued.x===-dir.x&&queued.y===-dir.y))dir=queued;
+ const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+ if(head.x<0||head.y<0||head.x>=cols||head.y>=rows){endGame();return}
+ const eating=head.x===food.x&&head.y===food.y;
+ const body=eating?snake:snake.slice(0,-1);
+ if(body.some(s=>s.x===head.x&&s.y===head.y)){endGame();return}
+ snake.unshift(head);
+ if(eating){
+  score+=10;foodCount++;
+  if(score>best){best=score;localStorage.setItem("snake2best",best)}
+  spawnFood();playTone(650);
+  updateUI();
+  let m=missions[Math.min(level-1,missions.length-1)];
+  if(foodCount>=m.food&&score>=m.score){completeLevel();return}
+ }else snake.pop();
+}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ ctx.clearRect(0,0,w,h);
+ ctx.fillStyle="#0b1627";ctx.fillRect(0,0,w,h);
+ for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){
+  if((x+y)%2===0){ctx.fillStyle="#ffffff05";ctx.fillRect(x*cell,y*cell,cell,cell)}
+ }
+ ctx.fillStyle="#ff617f";ctx.shadowColor="#ff476e";ctx.shadowBlur=15;
+ ctx.beginPath();ctx.arc((food.x+.5)*cell,(food.y+.5)*cell,cell*.32,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+ snake.forEach((s,i)=>{
+  const pad=cell*.09;
+  ctx.fillStyle=i===0?"#a6ffcf":i%2?"#37d6a0":"#20aa83";
+  ctx.shadowColor="#40ffc0";ctx.shadowBlur=i===0?12:4;
+  roundRect(ctx,s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2,cell*.28);ctx.fill();
+  if(i===0){
+   ctx.shadowBlur=0;ctx.fillStyle="#06251d";
+   let ex=(s.x+.5)*cell,ey=(s.y+.5)*cell;
+   ctx.beginPath();ctx.arc(ex+dir.x*cell*.18-dir.y*cell*.18,ey+dir.y*cell*.18+dir.x*cell*.18,cell*.07,0,7);ctx.fill();
+   ctx.beginPath();ctx.arc(ex+dir.x*cell*.18+dir.y*cell*.18,ey+dir.y*cell*.18-dir.x*cell*.18,cell*.07,0,7);ctx.fill();
+  }
+ });
+ ctx.shadowBlur=0;
+}
+function roundRect(c,x,y,w,h,r){
+ c.beginPath();c.roundRect(x,y,w,h,r);
+}
+function loop(t){
+ if(!running||paused)return;
+ let dt=Math.min(t-last,100);last=t;acc+=dt;
+ let speed=Math.max(65,145-(level-1)*12);
+ while(acc>=speed){tick();acc-=speed;if(!running)break}
+ draw();
+ if(running)requestAnimationFrame(loop);
+}
+function playTone(freq){
+ if(!sound)return;
+ try{audio=audio||new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.value=.035;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.07)}catch(e){}
+}
+$("startBtn").onclick=start;
+$("pauseBtn").onclick=()=>{
+ if(!running&&!paused)return;
+ if(!paused){paused=true;running=false;$("pauseBtn").textContent="▶ RESUME";showOverlay("PAUSED","Take a break. Your snake is waiting!","RESUME");$("startBtn").onclick=()=>{running=true;paused=false;$("overlay").style.display="none";$("pauseBtn").textContent="Ⅱ PAUSE";last=performance.now();requestAnimationFrame(loop)}}
+ else $("startBtn").click();
+};
+$("restartBtn").onclick=()=>{
+ level=1;reset();$("startBtn").onclick=start;
+ showOverlay("SNAKE 2","Ready for a new adventure? Complete missions and unlock levels!","START GAME");
+ running=false;paused=false;
+};
+$("soundBtn").onclick=()=>{sound=!sound;$("soundBtn").textContent=sound?"♫ SOUND ON":"♫ SOUND OFF"};
+const joy=$("joy"),knob=$("knob");
+function steer(e){
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ let dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=r.width*.34,dist=Math.hypot(dx,dy);
+ if(dist>max){dx=dx/dist*max;dy=dy/dist*max}
+ steering.x=dx/max;steering.y=dy/max;steering.active=true;
+ knob.style.left=(50+steering.x*34)+"%";
+ knob.style.top=(50+steering.y*34)+"%";
+}
+function release(){
+ steering.active=false;steering.x=0;steering.y=0;
+ knob.style.left="50%";knob.style.top="50%";
+}
+joy.addEventListener("pointerdown",e=>{joy.setPointerCapture(e.pointerId);steer(e)});
+joy.addEventListener("pointermove",e=>{if(e.buttons||e.pressure>0)steer(e)});
+joy.addEventListener("pointerup",release);
+joy.addEventListener("pointercancel",release);
+reset();resize();
+</script>
+</body>
+</html>
