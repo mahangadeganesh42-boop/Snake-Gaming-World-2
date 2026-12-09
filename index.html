@@ -1,349 +1,44 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#080d19">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080d19">
 <title>Snake 2 - Gaming World</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#080d19;color:white;font-family:Arial,sans-serif;overflow:hidden;touch-action:none}
-.app{height:100dvh;max-width:650px;margin:auto;padding:12px;display:flex;flex-direction:column;gap:9px}
-header{display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:22px;font-weight:900;color:#65f5c2}
-.tag{font-size:10px;color:#65f5c2;border:1px solid #285e51;padding:7px 10px;border-radius:20px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat{background:#131f32;border:1px solid #263b53;border-radius:13px;padding:8px;text-align:center}
-.stat small{display:block;color:#91a8c4;font-size:10px}
-.stat strong{font-size:20px;color:#65f5c2}
-.mission,.settings{background:#14243a;border:1px solid #29435b;padding:10px;border-radius:13px}
-.mission-top{display:flex;justify-content:space-between;font-size:12px;font-weight:bold}
-.mission p{font-size:11px;color:#a8bad0;margin:6px 0}
-.bar{height:7px;background:#26374e;border-radius:10px;overflow:hidden}
-.bar div{height:100%;width:0;background:#65f5c2;transition:width .2s}
-.board-wrap{flex:1;min-height:140px;position:relative;background:#0d1728;border:1px solid #263c53;border-radius:18px;overflow:hidden;display:flex;align-items:center;justify-content:center}
-canvas{width:100%;height:100%;display:block}
-.overlay{position:absolute;inset:0;background:#07101deF;display:flex;align-items:center;justify-content:center;text-align:center;padding:18px;z-index:5;overflow:auto}
-.overlay-card{width:100%;max-width:330px}
-.overlay h2{font-size:26px;color:#65f5c2;margin:0 0 8px}
-.overlay p{color:#a8bad0;font-size:13px;line-height:1.5}
-button{border:0;border-radius:12px;padding:12px 15px;font-weight:900;font-size:13px;background:linear-gradient(135deg,#65f5c2,#3bbbd2);color:#07151b;cursor:pointer}
-.secondary{background:#23364d;color:white;border:1px solid #3b526a}
-.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 2px}
-.control-zone{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:112px}
-.joy{width:112px;height:112px;flex-shrink:0;border-radius:50%;border:3px solid #3b6573;background:radial-gradient(circle,#1b3c4c,#101b2b 70%);position:relative;box-shadow:inset 0 0 20px #0008,0 0 18px #65f5c222;touch-action:none}
-.joy:before{content:"";position:absolute;inset:15px;border:1px dashed #4b7180;border-radius:50%}
-.knob{position:absolute;width:44px;height:44px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#8affd5,#25a98e);border:3px solid #d2fff0;pointer-events:none}
-.dpad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,42px);gap:5px}
-.dpad button{padding:0;font-size:19px;border-radius:10px;background:#24465a;color:#8fffd7;border:1px solid #4b8490}
-.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}
-.actions{display:flex;flex-direction:column;gap:6px;min-width:100px}
-.actions button{padding:10px 7px;font-size:11px}
-.hint{text-align:center;color:#91a8c4;font-size:10px;min-height:13px}
-.footer{text-align:center;color:#647c98;font-size:10px;padding-bottom:2px}
-.settings h3{margin:3px 0 10px;color:#65f5c2}
-.option{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff15;font-size:13px}
-.option:last-child{border:0}
-.choice{display:flex;gap:5px;flex-wrap:wrap}
-.choice button{padding:8px;font-size:10px;background:#263b53;color:white}
-.choice button.selected{background:#65f5c2;color:#07151b}
-@media(max-height:620px){.app{padding:7px;gap:5px}.joy{width:90px;height:90px}.knob{width:37px;height:37px}.control-zone{min-height:92px}.dpad{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(2,35px)}.stat{padding:5px}}
-</style>
-</head>
-<body>
-<div class="app">
-<header>
- <div class="logo">SNAKE <span style="color:white">2</span></div>
- <div class="tag">● OFFLINE ARCADE</div>
-</header>
-
-<div class="stats">
- <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
- <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
- <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
-</div>
-
-<div class="mission">
- <div class="mission-top"><span id="missionTitle">MISSION 1</span><span id="missionCount">0 / 5 FOOD</span></div>
- <p id="missionText">Collect food to complete your mission.</p>
- <div class="bar"><div id="progress"></div></div>
-</div>
-
-<div class="board-wrap" id="boardWrap">
- <canvas id="game"></canvas>
- <div class="overlay" id="overlay">
-  <div class="overlay-card">
-   <h2 id="overlayTitle">SNAKE 2</h2>
-   <p id="overlayText">Choose your control style in Settings. Collect food, complete missions and unlock levels!</p>
-   <button id="startBtn">START GAME</button>
-  </div>
- </div>
-</div>
-
-<div class="hint" id="hint">Choose your control style in Settings</div>
-<div class="controls">
- <div class="control-zone" id="controlZone">
-  <div class="joy" id="joy">
-   <div class="knob" id="knob"></div>
-  </div>
- </div>
- <div class="actions">
-  <button class="secondary" id="pauseBtn">Ⅱ PAUSE</button>
-  <button class="secondary" id="restartBtn">↻ RESTART</button>
-  <button class="secondary" id="settingsBtn">⚙ SETTINGS</button>
- </div>
-</div>
-<div class="footer">SNAKE 2 • PLAY OFFLINE • COMPLETE MISSIONS</div>
-</div>
-
+*{box-sizing:border-box}body{margin:0;background:#080d19;color:#fff;font-family:Arial,sans-serif;overflow:hidden;touch-action:none}.app{height:100dvh;max-width:700px;margin:auto;padding:10px;display:flex;flex-direction:column;gap:7px}header{display:flex;justify-content:space-between;align-items:center}.logo{font-size:22px;font-weight:900;color:#65f5c2}.tag{font-size:10px;color:#65f5c2;border:1px solid #285e51;padding:7px 10px;border-radius:20px}.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}.stat{background:#131f32;border:1px solid #263b53;border-radius:11px;padding:6px 3px;text-align:center}.stat small{display:block;color:#91a8c4;font-size:9px}.stat strong{font-size:17px;color:#65f5c2}.mission,.settings{background:#14243a;border:1px solid #29435b;padding:9px;border-radius:12px}.mission-top{display:flex;justify-content:space-between;font-size:11px;font-weight:bold}.mission p{font-size:10px;color:#a8bad0;margin:5px 0}.bar{height:7px;background:#26374e;border-radius:10px;overflow:hidden}.bar div{height:100%;width:0;background:linear-gradient(90deg,#65f5c2,#ffe078);transition:width .2s}.board-wrap{flex:1;min-height:130px;position:relative;background:#0d1728;border:1px solid #263c53;border-radius:17px;overflow:hidden;display:flex;align-items:center;justify-content:center}canvas{width:100%;height:100%;display:block}.overlay{position:absolute;inset:0;background:#07101deF;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;z-index:5;overflow:auto}.overlay-card{width:100%;max-width:350px}.overlay h2{font-size:25px;color:#65f5c2;margin:0 0 8px}.overlay p{color:#c0d0e2;font-size:12px;line-height:1.5;white-space:pre-line}button{border:0;border-radius:11px;padding:11px 13px;font-weight:900;font-size:12px;background:linear-gradient(135deg,#65f5c2,#3bbbd2);color:#07151b;cursor:pointer}.secondary{background:#23364d;color:white;border:1px solid #3b526a}.controls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px}.control-zone{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;min-height:94px}.joy{width:104px;height:104px;flex-shrink:0;border-radius:50%;border:3px solid #3b6573;background:radial-gradient(circle,#1b3c4c,#101b2b 70%);position:relative;box-shadow:inset 0 0 20px #0008,0 0 18px #65f5c222;touch-action:none}.joy:before{content:"";position:absolute;inset:15px;border:1px dashed #4b7180;border-radius:50%}.knob{position:absolute;width:42px;height:42px;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);background:linear-gradient(145deg,#8affd5,#25a98e);border:3px solid #d2fff0;pointer-events:none}.dpad{display:grid;grid-template-columns:repeat(3,39px);grid-template-rows:repeat(2,37px);gap:4px}.dpad button{padding:0;font-size:18px;border-radius:9px;background:#24465a;color:#8fffd7;border:1px solid #4b8490}.dpad .up{grid-column:2}.dpad .left{grid-column:1;grid-row:2}.dpad .down{grid-column:2;grid-row:2}.dpad .right{grid-column:3;grid-row:2}.actions{display:flex;flex-direction:column;gap:5px;min-width:94px}.actions button{padding:9px 5px;font-size:10px}.hint{text-align:center;color:#91a8c4;font-size:10px;min-height:12px}.footer{text-align:center;color:#647c98;font-size:9px;padding-bottom:1px}.settings h3{margin:3px 0 8px;color:#65f5c2}.choice{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}.choice button{padding:8px;font-size:10px;background:#263b53;color:white}.choice button.selected{background:#65f5c2;color:#07151b}@media(max-height:620px){.app{padding:6px;gap:4px}.joy{width:82px;height:82px}.knob{width:34px;height:34px}.control-zone{min-height:78px}.dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,32px)}.stat{padding:4px 2px}.stat strong{font-size:15px}.mission{padding:6px}}
+</style></head><body><div class="app">
+<header><div class="logo">SNAKE <span style="color:white">2</span></div><div class="tag">● OFFLINE • 50 LEVELS</div></header>
+<div class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>LEVEL</small><strong id="level">1</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div><div class="stat"><small>🍎 EATEN</small><strong id="apples">0</strong></div><div class="stat"><small>🐁 CAUGHT</small><strong id="mice">0</strong></div><div class="stat"><small>🪙 COINS</small><strong id="coins">0</strong></div></div>
+<div class="mission"><div class="mission-top"><span id="missionTitle">LEVEL 1 • APPLE HUNT</span><span id="missionCount">0 / 3 🍎</span></div><p id="missionText">Apple collect karo aur mouse pakdo!</p><div class="bar"><div id="progress"></div></div></div>
+<div class="board-wrap"><canvas id="game"></canvas><div class="overlay" id="overlay"><div class="overlay-card"><h2 id="overlayTitle">SNAKE 2</h2><p id="overlayText">50 exciting levels! Har level mein Snake, Apple aur Mouse. Apple khao, mouse pakdo aur aage badho.</p><button id="startBtn">START GAME</button></div></div></div>
+<div class="hint" id="hint">Steering wheel ko drag karke direction badlo</div><div class="controls"><div class="control-zone" id="controlZone"><div class="joy" id="joy"><div class="knob" id="knob"></div></div></div><div class="actions"><button class="secondary" id="pauseBtn">Ⅱ PAUSE</button><button class="secondary" id="restartBtn">↻ RESTART</button><button class="secondary" id="settingsBtn">⚙ SETTINGS</button></div></div><div class="footer">SNAKE 2 • FULL OFFLINE ADVENTURE • LEVEL 1–50</div></div>
 <script>
-const $=id=>document.getElementById(id);
-const canvas=$("game"),ctx=canvas.getContext("2d");
-const missions=[
- {food:5,score:50,name:"FIRST HUNT"},
- {food:8,score:100,name:"FOOD MASTER"},
- {food:12,score:180,name:"SPEED CHALLENGE"},
- {food:15,score:250,name:"SNAKE EXPERT"},
- {food:20,score:350,name:"SNAKE LEGEND"}
-];
-let level=1,score=0,foodCount=0,best=Number(localStorage.getItem("snake2best")||0);
-let snake=[],food={x:5,y:5},dir={x:1,y:0},queued={x:1,y:0};
-let running=false,paused=false,over=false,acc=0,last=0;
-let cols=20,rows=20,cell=20;
-let mode=localStorage.getItem("snake2control")||"wheel";
-let sensitivity=localStorage.getItem("snake2sensitivity")||"normal";
-let steer={x:0,y:0,active:false},audio=null,sound=true;
-$("best").textContent=best;
-
-function resize(){
- const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
- canvas.width=Math.max(1,Math.floor(r.width*dpr));
- canvas.height=Math.max(1,Math.floor(r.height*dpr));
- ctx.setTransform(dpr,0,0,dpr,0,0);
- cols=Math.max(10,Math.floor(r.width/20));
- rows=Math.max(10,Math.floor(r.height/20));
- cell=Math.min(r.width/cols,r.height/rows);
- draw();
-}
-new ResizeObserver(resize).observe(canvas);
-
-function reset(){
- score=0;foodCount=0;
- snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)},
- {x:Math.floor(cols/2)-1,y:Math.floor(rows/2)},
- {x:Math.floor(cols/2)-2,y:Math.floor(rows/2)}];
- dir={x:1,y:0};queued={x:1,y:0};
- spawnFood();updateUI();
-}
-function spawnFood(){
- for(let i=0;i<500;i++){
-  const p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};
-  if(!snake.some(s=>s.x===p.x&&s.y===p.y)){food=p;return}
- }
-}
-function updateUI(){
- $("score").textContent=score;
- $("level").textContent=level;
- $("best").textContent=best;
- const m=missions[Math.min(level-1,missions.length-1)];
- $("missionTitle").textContent="MISSION "+level+" • "+m.name;
- $("missionCount").textContent=foodCount+" / "+m.food+" FOOD";
- $("missionText").textContent="Collect "+m.food+" food and score "+m.score+" points.";
- $("progress").style.width=Math.min(100,foodCount/m.food*100)+"%";
-}
-function setDirection(x,y){
- if(x===-dir.x&&y===-dir.y)return;
- queued={x,y};
-}
-function start(){
- if(over){level=1;reset();over=false}
- if(score===0&&foodCount===0&&snake.length===0)reset();
- running=true;paused=false;
- $("overlay").style.display="none";
- $("pauseBtn").textContent="Ⅱ PAUSE";
- last=performance.now();requestAnimationFrame(loop);
-}
-function overlay(title,msg,btn,action){
- running=false;
- $("overlayTitle").textContent=title;
- $("overlayText").textContent=msg;
- $("startBtn").textContent=btn;
- $("startBtn").onclick=action;
- $("overlay").style.display="flex";
-}
-function gameOver(){
- over=true;
- overlay("GAME OVER","Your score: "+score+". Try again and complete the mission!","PLAY AGAIN",()=>{
-  level=1;reset();over=false;start();
- });
-}
-function nextLevel(){
- level=Math.min(level+1,missions.length);
- reset();over=false;start();
-}
-function completeLevel(){
- const reward=level*25;
- overlay("LEVEL COMPLETE!","Amazing! You earned "+reward+" bonus coins. Next level unlocked!","NEXT LEVEL",nextLevel);
-}
-function tick(){
- if(mode==="wheel"&&steer.active){
-  const ax=Math.abs(steer.x),ay=Math.abs(steer.y);
-  if(Math.max(ax,ay)>.2){
-   if(ax>ay)setDirection(steer.x>0?1:-1,0);
-   else setDirection(0,steer.y>0?1:-1);
-  }
- }
- if(!(queued.x===-dir.x&&queued.y===-dir.y))dir=queued;
- const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
- if(head.x<0||head.y<0||head.x>=cols||head.y>=rows){gameOver();return}
- const eating=head.x===food.x&&head.y===food.y;
- const body=eating?snake:snake.slice(0,-1);
- if(body.some(s=>s.x===head.x&&s.y===head.y)){gameOver();return}
- snake.unshift(head);
- if(eating){
-  score+=10;foodCount++;
-  if(score>best){best=score;localStorage.setItem("snake2best",best)}
-  spawnFood();tone(650);updateUI();
-  const m=missions[Math.min(level-1,missions.length-1)];
-  if(foodCount>=m.food&&score>=m.score){completeLevel();return}
- }else snake.pop();
-}
-function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight;
- ctx.clearRect(0,0,w,h);ctx.fillStyle="#0b1627";ctx.fillRect(0,0,w,h);
- for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){
-  if((x+y)%2===0){ctx.fillStyle="#ffffff05";ctx.fillRect(x*cell,y*cell,cell,cell)}
- }
- ctx.fillStyle="#ff617f";ctx.shadowColor="#ff476e";ctx.shadowBlur=15;
- ctx.beginPath();ctx.arc((food.x+.5)*cell,(food.y+.5)*cell,cell*.32,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
- snake.forEach((s,i)=>{
-  const pad=cell*.09;
-  ctx.fillStyle=i===0?"#a6ffcf":i%2?"#37d6a0":"#20aa83";
-  ctx.shadowColor="#40ffc0";ctx.shadowBlur=i===0?12:4;
-  ctx.beginPath();ctx.roundRect(s.x*cell+pad,s.y*cell+pad,cell-pad*2,cell-pad*2,cell*.28);ctx.fill();
- });
- ctx.shadowBlur=0;
-}
-function loop(t){
- if(!running||paused)return;
- acc+=Math.min(t-last,100);last=t;
- const base=sensitivity==="slow"?175:sensitivity==="fast"?95:135;
- const speed=Math.max(65,base-(level-1)*8);
- while(acc>=speed){acc-=speed;tick();if(!running)break}
- draw();
- if(running)requestAnimationFrame(loop);
-}
-function tone(freq){
- if(!sound)return;
- try{
-  audio=audio||new AudioContext();
-  const o=audio.createOscillator(),g=audio.createGain();
-  o.frequency.value=freq;g.gain.value=.03;o.connect(g);g.connect(audio.destination);
-  o.start();o.stop(audio.currentTime+.07);
- }catch(e){}
-}
-
-function renderControl(){
- const zone=$("controlZone");
- zone.innerHTML="";
- if(mode==="wheel"){
-  zone.innerHTML='<div class="joy" id="joy"><div class="knob" id="knob"></div></div>';
-  bindWheel();
-  $("hint").textContent="Drag the steering wheel in any direction";
- }else if(mode==="buttons"){
-  zone.innerHTML='<div class="dpad"><button class="up" data-dir="0,-1">▲</button><button class="left" data-dir="-1,0">◀</button><button class="down" data-dir="0,1">▼</button><button class="right" data-dir="1,0">▶</button></div>';
-  zone.querySelectorAll("[data-dir]").forEach(b=>{
-   const change=e=>{e.preventDefault();const v=b.dataset.dir.split(",").map(Number);setDirection(v[0],v[1])};
-   b.addEventListener("pointerdown",change);
-  });
-  $("hint").textContent="Tap the direction buttons to turn";
- }else{
-  zone.innerHTML='<div style="font-size:12px;color:#65f5c2;text-align:center">SWIPE<br><span style="font-size:10px;color:#91a8c4">Swipe on the game screen</span></div>';
-  $("hint").textContent="Swipe on the game board to change direction";
- }
-}
-function bindWheel(){
- const joy=$("joy"),knob=$("knob");
- if(!joy)return;
- function move(e){
-  const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  let dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,d=Math.hypot(dx,dy);
-  if(d>lim){dx=dx/d*lim;dy=dy/d*lim}
-  steer.x=dx/lim;steer.y=dy/lim;steer.active=true;
-  knob.style.left=(50+steer.x*34)+"%";knob.style.top=(50+steer.y*34)+"%";
- }
- function release(){steer.active=false;steer.x=0;steer.y=0;knob.style.left="50%";knob.style.top="50%"}
- joy.addEventListener("pointerdown",e=>{joy.setPointerCapture(e.pointerId);move(e)});
- joy.addEventListener("pointermove",e=>{if(e.buttons||e.pressure>0)move(e)});
- joy.addEventListener("pointerup",release);joy.addEventListener("pointercancel",release);
-}
-function showSettings(){
- running=false;paused=false;
- const modeNames={wheel:"Steering Wheel",buttons:"Direction Buttons",swipe:"Touch / Swipe"};
- overlay("GAME SETTINGS","Choose your preferred controls and movement speed.","SAVE SETTINGS",()=>{
-  localStorage.setItem("snake2control",mode);
-  localStorage.setItem("snake2sensitivity",sensitivity);
-  renderControl();
-  $("startBtn").onclick=start;
-  $("overlay").style.display="none";
- });
- $("overlayText").innerHTML=
- '<div class="settings"><h3>CONTROL MODE</h3><div class="choice">'+
- '<button data-mode="wheel">Wheel</button><button data-mode="buttons">Buttons</button><button data-mode="swipe">Swipe</button>'+
- '</div><h3 style="margin-top:18px">SENSITIVITY / SPEED</h3><div class="choice">'+
- '<button data-speed="slow">Slow</button><button data-speed="normal">Normal</button><button data-speed="fast">Fast</button>'+
- '</div><p style="font-size:10px">Your choice will be saved on this device.</p></div>';
- const updateChoices=()=>{
-  document.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("selected",b.dataset.mode===mode));
-  document.querySelectorAll("[data-speed]").forEach(b=>b.classList.toggle("selected",b.dataset.speed===sensitivity));
- };
- document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;updateChoices()});
- document.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>{sensitivity=b.dataset.speed;updateChoices()});
- updateChoices();
- $("startBtn").onclick=()=>{
-  localStorage.setItem("snake2control",mode);
-  localStorage.setItem("snake2sensitivity",sensitivity);
-  renderControl();$("overlay").style.display="none";
-  running=false;paused=false;start();
- };
-}
-$("startBtn").onclick=start;
-$("pauseBtn").onclick=()=>{
- if(running){
-  running=false;paused=true;
-  overlay("PAUSED","Your snake is waiting. Resume when ready!","RESUME",()=>{
-   paused=false;running=true;$("overlay").style.display="none";
-   last=performance.now();requestAnimationFrame(loop);
-  });
- }else if(paused){
-  paused=false;running=true;$("overlay").style.display="none";
-  last=performance.now();requestAnimationFrame(loop);
- }
-};
-$("restartBtn").onclick=()=>{
- running=false;paused=false;over=false;level=1;reset();
- overlay("SNAKE 2","Ready for a new adventure?","START GAME",start);
-};
-$("settingsBtn").onclick=showSettings;
-
-let swipeStart=null;
-canvas.addEventListener("pointerdown",e=>{
- if(mode!=="swipe")return;
- swipeStart={x:e.clientX,y:e.clientY};
-});
-canvas.addEventListener("pointerup",e=>{
- if(mode!=="swipe"||!swipeStart)return;
- const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;
- if(Math.max(Math.abs(dx),Math.abs(dy))>12){
-  if(Math.abs(dx)>Math.abs(dy))setDirection(dx>0?1:-1,0);
-  else setDirection(0,dy>0?1:-1);
- }
- swipeStart=null;
-});
-renderControl();
-reset();
-resize();
-</script>
-</body>
-</html>
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d');
+const themes=[['JUNGLE','#102b25','#245b3c'],['DESERT','#342719','#89602e'],['ICE WORLD','#102b3d','#397b9a'],['DARK FOREST','#101b2b','#33404a'],['VOLCANO','#301b19','#8a3828'],['OCEAN','#0b263b','#1b6580'],['ANCIENT CASTLE','#211c35','#59466f'],['DRAGON LAND','#301b2b','#7b354c'],['GOLDEN KINGDOM','#302a18','#89703a'],['SNAKE KINGDOM','#171b30','#45604d']];
+const levelNames=['Apple Hunt','Mouse Chase','Jungle Adventure','Rocky Road','River Challenge','Speed Hunter','Night Mission','Hidden Temple','Golden Apple','Forest Champion','Desert Hunt','Cactus Escape','Sand Storm','Quick Mouse','Desert King','Ice World','Frozen Apple','Ice Maze','Slippery Road','Ice Champion','Dark Forest','Shadow Mouse','Dangerous Woods','Night Escape','Forest Master','Volcano Hunt','Lava Escape','Fire Challenge','Burning Maze','Fire Champion','Ocean World','Water Escape','Deep Sea Hunt','Treasure Apple','Ocean Master','Ancient Castle','Castle Maze','Golden Mouse','Treasure Chase','Castle Champion','Dragon Forest','Giant Mouse','Shadow Hunter','Deadly Maze','Ultimate Survival','Royal Challenge','Golden Kingdom','Final Hunt','Last Warning','Snake King'];
+function goals(l){return {apples:Math.min(30,3+Math.floor((l-1)*27/49)),mice:Math.min(12,1+Math.floor((l-1)*11/49))}}
+let level=Math.max(1,Math.min(50,Number(localStorage.getItem('snake2unlocked')||1))),score=0,foodCount=0,mouseCount=0,best=Number(localStorage.getItem('snake2best')||0),coins=Number(localStorage.getItem('snake2coins')||0);
+let snake=[],foods=[],mice=[],dir={x:1,y:0},queued={x:1,y:0},running=false,paused=false,over=false,acc=0,last=0,cols=20,rows=20,cell=20,mode=localStorage.getItem('snake2control')||'wheel',sensitivity=localStorage.getItem('snake2sensitivity')||'normal',steer={x:0,y:0,active:false},audio=null,swipeStart=null;
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*dpr));canvas.height=Math.max(1,Math.floor(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);cols=Math.max(12,Math.floor(r.width/19));rows=Math.max(12,Math.floor(r.height/19));cell=Math.min(r.width/cols,r.height/rows);draw()}new ResizeObserver(resize).observe(canvas);
+function occupied(x,y){return snake.some(s=>s.x===x&&s.y===y)||foods.some(s=>s.x===x&&s.y===y)||mice.some(s=>s.x===x&&s.y===y)}
+function randomCell(){for(let i=0;i<800;i++){let p={x:Math.floor(Math.random()*cols),y:Math.floor(Math.random()*rows)};if(!occupied(p.x,p.y))return p}return{x:1,y:1}}
+function spawn(){const g=goals(level);while(foods.length<g.apples-foodCount)foods.push(randomCell());while(mice.length<g.mice-mouseCount)mice.push({...randomCell(),phase:Math.random()*6.28})}
+function reset(){score=0;foodCount=0;mouseCount=0;snake=[{x:Math.floor(cols/2),y:Math.floor(rows/2)},{x:Math.floor(cols/2)-1,y:Math.floor(rows/2)},{x:Math.floor(cols/2)-2,y:Math.floor(rows/2)}];dir={x:1,y:0};queued={x:1,y:0};foods=[];mice=[];spawn();updateUI();draw()}
+function updateUI(){let g=goals(level);$('score').textContent=score;$('level').textContent=level;$('best').textContent=best;$('apples').textContent=foodCount;$('mice').textContent=mouseCount;$('coins').textContent=coins;$('missionTitle').textContent='LEVEL '+level+' • '+levelNames[level-1].toUpperCase();$('missionCount').textContent=foodCount+'/'+g.apples+' 🍎  •  '+mouseCount+'/'+g.mice+' 🐁';$('missionText').textContent='Is level mein '+g.apples+' Apple aur '+g.mice+' Mouse pakdo. Bonus coins: '+(level*20);$('progress').style.width=Math.min(100,((foodCount/g.apples+mouseCount/g.mice)/2)*100)+'%'}
+function setDirection(x,y){if(x===-dir.x&&y===-dir.y)return;queued={x,y}}
+function start(){if(over){level=1;localStorage.setItem('snake2unlocked',1);reset();over=false}if(!snake.length)reset();running=true;paused=false;$('overlay').style.display='none';$('pauseBtn').textContent='Ⅱ PAUSE';last=performance.now();requestAnimationFrame(loop)}
+function showOverlay(title,msg,btn,action){running=false;$('overlayTitle').textContent=title;$('overlayText').textContent=msg;$('startBtn').textContent=btn;$('startBtn').onclick=action;$('overlay').style.display='flex'}
+function gameOver(){over=true;showOverlay('🐍 GAME OVER','Score: '+score+'\nLevel: '+level+'\nAap phir se koshish kar sakte hain.','TRY AGAIN',()=>{over=false;reset();start()})}
+function completeLevel(){const reward=level*20;coins+=reward;localStorage.setItem('snake2coins',coins);let next=Math.min(50,level+1);localStorage.setItem('snake2unlocked',next);if(level===50){over=true;showOverlay('🏆 GRAND CHAMPION!','Aapne sabhi 50 Levels jeet liye!\nTotal Score: '+score+'\nCoins: '+coins+'\nAap Snake King Champion hain!','PLAY AGAIN',()=>{level=1;localStorage.setItem('snake2unlocked',1);over=false;reset();start()});return}showOverlay('🎉 LEVEL '+level+' COMPLETE!','Apple: '+foodCount+'  •  Mouse: '+mouseCount+'\nBonus Reward: +'+reward+' Coins\n\nNEXT LEVEL '+next+' WARNING:\n'+levelNames[next-1]+'! Ab Apple aur Mouse aur zyada honge. Taiyar ho?','NEXT LEVEL',()=>{level=next;reset();showOverlay('⚠️ LEVEL '+level+' WARNING',levelNames[level-1]+'\n\nApple: '+goals(level).apples+'\nMouse: '+goals(level).mice+'\nSpeed aur challenge badhega!','START LEVEL '+level,start)})}
+function tick(){if(mode==='wheel'&&steer.active){let ax=Math.abs(steer.x),ay=Math.abs(steer.y);if(Math.max(ax,ay)>.22){if(ax>ay)setDirection(steer.x>0?1:-1,0);else setDirection(0,steer.y>0?1:-1)}}if(!(queued.x===-dir.x&&queued.y===-dir.y))dir=queued;const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};if(head.x<0||head.y<0||head.x>=cols||head.y>=rows){gameOver();return}let fi=foods.findIndex(f=>f.x===head.x&&f.y===head.y),mi=mice.findIndex(m=>m.x===head.x&&m.y===head.y),eating=fi>=0,caught=mi>=0,body=(eating||caught)?snake:snake.slice(0,-1);if(body.some(s=>s.x===head.x&&s.y===head.y)){gameOver();return}snake.unshift(head);if(eating){foods.splice(fi,1);foodCount++;score+=10;tone(620)}else if(caught){mice.splice(mi,1);mouseCount++;score+=30;coins+=5;localStorage.setItem('snake2coins',coins);tone(880)}else snake.pop();mice.forEach(m=>{m.phase+=.8;let dx=head.x-m.x,dy=head.y-m.y;let opts=[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}].sort(()=>Math.random()-.5);if(Math.abs(dx)+Math.abs(dy)<7)opts.sort((a,b)=>((m.x+a.x-head.x)**2+(m.y+a.y-head.y)**2)-((m.x+b.x-head.x)**2+(m.y+b.y-head.y)**2));let p=opts.find(v=>m.x+v.x>=0&&m.y+v.y>=0&&m.x+v.x<cols&&m.y+v.y<rows&&!snake.some(s=>s.x===m.x+v.x&&s.y===m.y+v.y)&&!foods.some(f=>f.x===m.x+v.x&&f.y===m.y+v.y));if(p){m.x+=p.x;m.y+=p.y}});spawn();if(score>best){best=score;localStorage.setItem('snake2best',best)}updateUI();let g=goals(level);if(foodCount>=g.apples&&mouseCount>=g.mice){completeLevel();return}}
+function tone(freq){try{audio=audio||new AudioContext();let o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;g.gain.value=.025;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.08)}catch(e){}}
+function apple(x,y){let cx=(x+.5)*cell,cy=(y+.5)*cell,r=cell*.34;ctx.save();ctx.shadowColor='#ff355e';ctx.shadowBlur=cell*.45;let gr=ctx.createRadialGradient(cx-r*.35,cy-r*.5,1,cx,cy,r*1.3);gr.addColorStop(0,'#fff3c9');gr.addColorStop(.22,'#ff5368');gr.addColorStop(1,'#9f082b');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(cx-r*.25,cy,r*.75,0,Math.PI*2);ctx.arc(cx+r*.25,cy,r*.75,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#6b3b1c';ctx.lineWidth=Math.max(1,cell*.07);ctx.beginPath();ctx.moveTo(cx,cy-r*.65);ctx.quadraticCurveTo(cx+2,cy-r*1.25,cx+cell*.12,cy-r*1.1);ctx.stroke();ctx.fillStyle='#63e28a';ctx.beginPath();ctx.ellipse(cx+cell*.18,cy-r*.95,cell*.13,cell*.07,-.5,0,Math.PI*2);ctx.fill();ctx.restore()}
+function mouseDraw(m){let cx=(m.x+.5)*cell,cy=(m.y+.5)*cell,r=cell*.27;ctx.save();ctx.shadowColor='#d7c4a8';ctx.shadowBlur=4;ctx.fillStyle='#b7a28e';ctx.beginPath();ctx.ellipse(cx,cy,r*1.2,r*.75,0,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#d9b9b0';ctx.beginPath();ctx.arc(cx-r*.55,cy-r*.55,r*.48,0,Math.PI*2);ctx.arc(cx+r*.55,cy-r*.55,r*.48,0,Math.PI*2);ctx.fill();ctx.fillStyle='#201b20';ctx.beginPath();ctx.arc(cx+r*.35,cy-r*.08,Math.max(1,cell*.045),0,Math.PI*2);ctx.fill();ctx.fillStyle='#f18c9b';ctx.beginPath();ctx.arc(cx+r*1.05,cy+r*.05,cell*.055,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#d5a2a2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx-r,cy+r*.4);ctx.quadraticCurveTo(cx-cell*.6,cy+cell*.55,cx-cell*.45,cy+cell*.45);ctx.stroke();ctx.restore()}
+function draw(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;ctx.clearRect(0,0,w,h);let theme=themes[Math.floor((level-1)/5)];ctx.fillStyle=theme[1];ctx.fillRect(0,0,w,h);for(let x=0;x<cols;x++)for(let y=0;y<rows;y++){if((x+y)%2===0){ctx.fillStyle='#ffffff07';ctx.fillRect(x*cell,y*cell,cell,cell)}}ctx.fillStyle=theme[2]+'55';for(let i=0;i<Math.floor(cols*rows/85);i++){let x=(i*37+level*11)%cols,y=(i*19+level*7)%rows;ctx.beginPath();ctx.arc((x+.5)*cell,(y+.5)*cell,cell*.17,0,Math.PI*2);ctx.fill()}foods.forEach(f=>apple(f.x,f.y));mice.forEach(mouseDraw);snake.forEach((s,i)=>{let cx=(s.x+.5)*cell,cy=(s.y+.5)*cell,r=cell*(i===0?.43:.39);ctx.save();ctx.shadowColor='#4bffb5';ctx.shadowBlur=i===0?cell*.65:cell*.22;let g=ctx.createRadialGradient(cx-r*.4,cy-r*.5,1,cx,cy,r*1.3);g.addColorStop(0,i===0?'#d7ffe9':'#8bffd0');g.addColorStop(.4,i===0?'#42e9a3':'#28bd87');g.addColorStop(1,'#087052');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;if(i>0){ctx.strokeStyle='#b9ffe0aa';ctx.lineWidth=Math.max(1,cell*.045);ctx.beginPath();ctx.arc(cx,cy,r*.56,0,Math.PI*2);ctx.stroke()}else{let ex=cx+dir.x*r*.28-dir.y*r*.48,ey=cy+dir.y*r*.28+dir.x*r*.48;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,r*.24,0,Math.PI*2);ctx.arc(cx-dir.y*r*.48+dir.x*r*.28,cy+dir.x*r*.48+dir.y*r*.28,r*.24,0,Math.PI*2);ctx.fill();ctx.fillStyle='#101b23';ctx.beginPath();ctx.arc(ex+dir.x*r*.07,ey+dir.y*r*.07,r*.1,0,Math.PI*2);ctx.arc(cx-dir.y*r*.48+dir.x*r*.35,cy+dir.x*r*.48+dir.y*r*.35,r*.1,0,Math.PI*2);ctx.fill()}ctx.restore()})}
+function loop(t){if(!running||paused)return;acc+=Math.min(t-last,100);last=t;let base=sensitivity==='slow'?190:sensitivity==='fast'?115:150,speed=Math.max(75,base-(level-1)*1.1);while(acc>=speed){acc-=speed;tick();if(!running)break}draw();if(running)requestAnimationFrame(loop)}
+function renderControl(){let zone=$('controlZone');zone.innerHTML='';if(mode==='wheel'){zone.innerHTML='<div class="joy" id="joy"><div class="knob" id="knob"></div></div>';$('hint').textContent='Steering wheel ko drag karke direction badlo';bindWheel()}else if(mode==='buttons'){zone.innerHTML='<div class="dpad"><button class="up" data-dir="0,-1">▲</button><button class="left" data-dir="-1,0">◀</button><button class="down" data-dir="0,1">▼</button><button class="right" data-dir="1,0">▶</button></div>';zone.querySelectorAll('[data-dir]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();let v=b.dataset.dir.split(',').map(Number);setDirection(v[0],v[1])}));$('hint').textContent='Direction buttons dabakar snake ghumao'}else{zone.innerHTML='<div style="font-size:12px;color:#65f5c2;text-align:center">SWIPE<br><span style="font-size:10px;color:#91a8c4">Game screen par swipe karein</span></div>';$('hint').textContent='Game screen par swipe karke direction badlo'}}
+function bindWheel(){let joy=$('joy'),knob=$('knob');if(!joy)return;function move(e){let r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),lim=r.width*.34,d=Math.hypot(dx,dy);if(d>lim){dx=dx/d*lim;dy=dy/d*lim}steer.x=dx/lim;steer.y=dy/lim;steer.active=true;knob.style.left=(50+steer.x*34)+'%';knob.style.top=(50+steer.y*34)+'%'}function release(){steer.active=false;steer.x=0;steer.y=0;knob.style.left='50%';knob.style.top='50%'}joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);move(e)});joy.addEventListener('pointermove',e=>{if(e.buttons||e.pressure>0)move(e)});joy.addEventListener('pointerup',release);joy.addEventListener('pointercancel',release)}
+function showSettings(){running=false;paused=true;showOverlay('GAME SETTINGS','Control mode aur speed choose karein.','SAVE SETTINGS',()=>{});$('overlayText').innerHTML='<div class="settings"><h3>CONTROL MODE</h3><div class="choice"><button data-mode="wheel">Wheel</button><button data-mode="buttons">Buttons</button><button data-mode="swipe">Swipe</button></div><h3 style="margin-top:14px">SPEED</h3><div class="choice"><button data-speed="slow">Slow</button><button data-speed="normal">Normal</button><button data-speed="fast">Fast</button></div></div>';const update=()=>{document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));document.querySelectorAll('[data-speed]').forEach(b=>b.classList.toggle('selected',b.dataset.speed===sensitivity))};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;update()});document.querySelectorAll('[data-speed]').forEach(b=>b.onclick=()=>{sensitivity=b.dataset.speed;update()});update();$('startBtn').onclick=()=>{localStorage.setItem('snake2control',mode);localStorage.setItem('snake2sensitivity',sensitivity);renderControl();$('overlay').style.display='none';paused=false;start()}}
+$('startBtn').onclick=start;$('pauseBtn').onclick=()=>{if(running){running=false;paused=true;showOverlay('PAUSED','Snake ruk gaya hai. Resume dabayein.','RESUME',()=>{paused=false;start()})}else if(paused){paused=false;start()}};$('restartBtn').onclick=()=>{running=false;paused=false;over=false;reset();showOverlay('SNAKE 2','Naya game shuru karein?','START GAME',start)};$('settingsBtn').onclick=showSettings;
+canvas.addEventListener('pointerdown',e=>{if(mode==='swipe')swipeStart={x:e.clientX,y:e.clientY}});canvas.addEventListener('pointerup',e=>{if(mode!=='swipe'||!swipeStart)return;let dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;if(Math.max(Math.abs(dx),Math.abs(dy))>12){if(Math.abs(dx)>Math.abs(dy))setDirection(dx>0?1:-1,0);else setDirection(0,dy>0?1:-1)}swipeStart=null});document.addEventListener('keydown',e=>{if(e.key==='ArrowUp')setDirection(0,-1);if(e.key==='ArrowDown')setDirection(0,1);if(e.key==='ArrowLeft')setDirection(-1,0);if(e.key==='ArrowRight')setDirection(1,0)});
+renderControl();resize();reset();
+</script></body></html>
