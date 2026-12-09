@@ -1,0 +1,19 @@
+/* Snake Gaming World 2 - Main Styles */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #080d18;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    overflow-x: hidden;
+}
+
+button {
+    cursor: pointer;
+    touch-action: manipulation;
+}
