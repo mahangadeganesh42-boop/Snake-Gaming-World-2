@@ -26,9 +26,34 @@
 #toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#071b19e8;padding:12px 18px;border:1px solid #e8d18a;border-radius:12px;font-weight:bold;display:none;text-align:center;max-width:85vw}
 #editHint{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#081d18dd;padding:8px 12px;border-radius:9px;font-size:11px;display:none}
 @media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:6px;right:8px}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
+
+#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b37 0%,#10271d 48%,#050d0b 100%);text-align:center}
+#introScreen:before,#introScreen:after{content:"";position:absolute;width:70vmax;height:70vmax;border:1px solid #d9edb522;border-radius:50%;animation:orbit 18s linear infinite}
+#introScreen:after{width:48vmax;height:48vmax;animation-direction:reverse;border-color:#eacb7340}
+.introGlow{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#d9edb512 48%,transparent 68%);animation:shine 4s ease-in-out infinite}
+.introTitle{z-index:1;font-size:clamp(36px,10vw,68px);font-weight:1000;letter-spacing:5px;color:#f4d77f;text-shadow:0 0 12px #e8bb54,0 0 35px #a9d58a;animation:titleIn 1.5s cubic-bezier(.2,.8,.2,1) both}
+.introName{z-index:1;margin-top:18px;font-size:clamp(16px,4.5vw,25px);font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #d9edb5;animation:nameIn 2s .6s both}
+.introSub{z-index:1;margin-top:12px;color:#c4d8c4;font-size:11px;letter-spacing:4px}
+.introHint{z-index:1;position:absolute;bottom:10%;font-size:12px;color:#f4d77f;letter-spacing:2px;animation:pulse 1.4s infinite}
+#mainMenu{position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#07150cc9,#07150ce8),radial-gradient(ellipse at center,#315b37,#07120d)}
+.menuCard{width:min(92vw,430px);max-height:90vh;overflow:auto;padding:22px;border:1px solid #d9c47b88;border-radius:20px;background:#10251bed;box-shadow:0 15px 60px #000b;text-align:center;backdrop-filter:blur(12px)}
+.menuLogo{font-size:clamp(30px,8vw,48px);font-weight:1000;letter-spacing:4px;color:#f4d77f;text-shadow:0 0 18px #d7a84b}
+.menuOwner{margin:8px 0 20px;color:#e8f2e4;font-size:14px;letter-spacing:3px;font-weight:bold}
+.lobbyBtn{width:100%;padding:14px 12px;margin:5px 0;border:1px solid #d9c47b77;border-radius:11px;background:linear-gradient(110deg,#9d7132,#e6c56d);color:#142116;font-size:14px;font-weight:1000;letter-spacing:1px}
+.lobbyBtn.secondary{background:#294737;color:#fff;border-color:#b9d8b555}
+.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.menuGrid .lobbyBtn{margin:0;padding:12px 5px;font-size:11px}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes shine{0%,100%{transform:translateX(-45%)}50%{transform:translateX(45%)}}
+@keyframes titleIn{from{opacity:0;transform:scale(.65) translateY(35px);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes nameIn{from{opacity:0;transform:translateY(25px);letter-spacing:12px}to{opacity:1;transform:translateY(0);letter-spacing:4px}}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
 </style>
 </head>
 <body>
+<div id="introScreen"><div class="introGlow"></div><div class="introTitle">SNAKE WORLD</div><div class="introName">GANESH MAHANGADE</div><div class="introSub">OFFLINE FOREST ADVENTURE</div><div class="introHint">TAP TO CONTINUE</div></div>
+<div id="mainMenu"><div class="menuCard"><div class="menuLogo">SNAKE WORLD</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
+
 <div id="world"></div>
 <div class="hud">
  <div class="top"><div class="brand">🌲 SNAKE WORLD</div><div class="stats">
