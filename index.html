@@ -269,18 +269,23 @@ function tone(freq,duration=.3,type="triangle",gain=.12){
 function musicStart(){
  if(!musicOn||musicTimer)return;
  const ac=audioReady();if(!ac)return;
- // Original cinematic adventure theme with deep bass and layered melody.
- const melody=[196,261.63,293.66,349.23,392,349.23,293.66,261.63,220,293.66,329.63,392,440,392,329.63,293.66];
- const harmony=[130.81,164.81,196,146.83,174.61,220,196,164.81];
- const bass=[65.41,73.42,87.31,98];
- musicTimer=setInterval(()=>{
-  if(!running||paused||!musicOn)return;
-  const n=musicStep++;
-  tone(melody[n%melody.length],.82,"sawtooth",.075);
-  tone(harmony[n%harmony.length],1.05,"triangle",.055);
-  if(n%2===0)tone(bass[Math.floor(n/2)%bass.length],.9,"sine",.22);
-  if(n%4===0)tone(melody[(n+5)%melody.length]*2,.28,"sine",.035);
- },560);
+ // Wait for Android WebView to unlock the audio context from the Start tap.
+ const begin=()=>{
+  if(!musicOn||musicTimer)return;
+  const melody=[196,261.63,293.66,349.23,392,349.23,293.66,261.63,220,293.66,329.63,392,440,392,329.63,293.66];
+  const harmony=[130.81,164.81,196,146.83,174.61,220,196,164.81];
+  const bass=[65.41,73.42,87.31,98];
+  musicTimer=setInterval(()=>{
+   if(!running||paused||!musicOn)return;
+   const n=musicStep++;
+   tone(melody[n%melody.length],.82,"sawtooth",.075);
+   tone(harmony[n%harmony.length],1.05,"triangle",.055);
+   if(n%2===0)tone(bass[Math.floor(n/2)%bass.length],.9,"sine",.22);
+   if(n%4===0)tone(melody[(n+5)%melody.length]*2,.28,"sine",.035);
+  },560);
+ };
+ if(ac.state==="suspended")ac.resume().then(begin).catch(()=>{});
+ else begin();
 }
 function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
 
@@ -920,13 +925,15 @@ function gameLoop(){
 // Expose read-only game state to the Three.js renderer; gameplay logic remains here.
 window.__SGW2__={getState:()=>({snake,foods,mice,direction,level,running,paused,cols,rows,score})};
 
-// Direction buttons
+// Direction buttons: use click for reliable Android WebView touch activation.
 document.querySelectorAll("[data-dir]").forEach(button=>{
- button.addEventListener("pointerdown",e=>{
+ button.addEventListener("click",e=>{
   e.preventDefault();
+  e.stopPropagation();
   const v=button.dataset.dir.split(",").map(Number);
   changeDirection(v[0],v[1]);
  });
+ button.addEventListener("contextmenu",e=>e.preventDefault());
 });
 
 // Keyboard
