@@ -60,7 +60,97 @@ document.addEventListener("keyup",e=>{if(["w","s","a","d","ArrowUp","ArrowDown",
 let last=performance.now(),walkTime=0;
 const vForward=new THREE.Vector3(),vRight=new THREE.Vector3(),wish=new THREE.Vector3(),look=new THREE.Vector3();
 function drawMap(){const c=$("minimap"),x=c.getContext("2d");x.clearRect(0,0,128,128);x.fillStyle="#315b35";x.fillRect(0,0,128,128);x.fillStyle="#268aa3";x.fillRect(89,0,9,128);x.fillStyle="#bca47b";x.fillRect(25,0,5,128);x.fillStyle="#ffcf55";x.beginPath();x.arc(64+player.position.x*.7,64+player.position.z*.7,4,0,Math.PI*2);x.fill();if(houseBuilt){x.fillStyle="#e8e1c7";x.fillRect(55,55,8,8)}}
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(walkTime+(i%2)*Math.PI)*.7:0});if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
+// ===== SNAKE WORLD VILLAGE NPC SYSTEM =====
+const villageNPCs=[];
+const npcRoster=[
+  {name:"रामू किसान",color:0x4d8b45,hello:"नमस्ते! खेत में फसल उगाने के लिए गाँव को साफ और सुंदर रखो।"},
+  {name:"सीता",color:0xc65b83,hello:"नमस्ते! गाँव में आपका स्वागत है। क्या आप मेरी मदद करेंगे?"},
+  {name:"मोहन",color:0x3977a8,hello:"भैया, गाँव में घूमो और नए स्थान खोजो।"},
+  {name:"गीता",color:0xe0a23b,hello:"नमस्ते! सेब इकट्ठा करना मत भूलना।"},
+  {name:"श्याम काका",color:0x78553b,hello:"बेटा, मेहनत से गाँव तरक्की करेगा। मिशन पूरे करते रहो।"},
+  {name:"रवि",color:0x6a58a6,hello:"मुझे 5 सेब चाहिए। ला दोगे तो 40 कॉइन दूँगा।"}
+];
+const npcQuestKey="snakeWorldRaviAppleQuest";
+let raviQuestDone=localStorage.getItem(npcQuestKey)==="done";
+let nearbyNPC=null;
+const talkButton=document.createElement("button");
+talkButton.id="npcTalkButton";
+talkButton.type="button";
+talkButton.textContent="💬 बात करें";
+Object.assign(talkButton.style,{
+  position:"fixed",left:"50%",bottom:"178px",transform:"translateX(-50%)",
+  zIndex:"12",display:"none",padding:"14px 22px",border:"2px solid #f6df91",
+  borderRadius:"14px",background:"#173d2bef",color:"#fff",fontSize:"16px",
+  fontWeight:"900",boxShadow:"0 4px 16px #000b",touchAction:"manipulation",
+  pointerEvents:"auto"
+});
+document.body.appendChild(talkButton);
+npcRoster.forEach((data,i)=>{
+  const npc=makePerson(data.color);
+  npc.position.set(-25+(i%3)*8,0,-27+Math.floor(i/3)*8);
+  scene.add(npc);
+  villageNPCs.push({
+    mesh:npc,data,origin:npc.position.clone(),target:npc.position.clone(),
+    wait:Math.random()*2,phase:Math.random()*6
+  });
+});
+function chooseNPCTarget(n){
+  n.target.set(
+    n.origin.x+(Math.random()-.5)*8,0,
+    n.origin.z+(Math.random()-.5)*8
+  );
+}
+function talkToNPC(n){
+  if(n.data.name==="रवि"){
+    if(raviQuestDone){
+      panel("रवि",'<p>बहुत धन्यवाद! आपने मेरी मदद की।</p><p>आपका 40 कॉइन का इनाम पहले ही मिल चुका है।</p>');
+    }else{
+      panel("रवि का मिशन",'<p>मुझे गाँव के लिए <b>5 सेब</b> चाहिए। क्या आप ला सकते हैं?</p><p>इनाम: <b>40 कॉइन 🪙</b></p><button id="raviQuestButton">मिशन पूरा करें</button>');
+      $("raviQuestButton").onclick=()=>{
+        if(apples<5){toast("रवि के लिए 5 सेब इकट्ठा करो।");return}
+        apples-=5;coins+=40;raviQuestDone=true;
+        localStorage.setItem(npcQuestKey,"done");save();ui();
+        panel("मिशन पूरा!",'<p>शाबाश! रवि खुश है। आपको 40 कॉइन मिले।</p>');
+        speakHindi("बहुत धन्यवाद! आपका मिशन पूरा हुआ। आपको 40 कॉइन मिले।");
+      };
+    }
+  }else{
+    panel(n.data.name,"<p>"+n.data.hello+"</p><p>गाँव में घूमते रहें और अपने मिशन पूरे करें।</p>");
+  }
+  speakHindi(n.data.hello);
+}
+talkButton.addEventListener("click",()=>{if(nearbyNPC)talkToNPC(nearbyNPC)});
+function updateVillageNPCs(dt){
+  let closest=null,closestDistance=4.8;
+  villageNPCs.forEach(n=>{
+    n.wait-=dt;
+    const dx=n.target.x-n.mesh.position.x,dz=n.target.z-n.mesh.position.z;
+    const distance=Math.hypot(dx,dz);
+    let walking=false;
+    if(n.wait<=0){
+      if(distance>.35){
+        walking=true;
+        n.mesh.position.x+=(dx/distance)*dt*1.05;
+        n.mesh.position.z+=(dz/distance)*dt*1.05;
+        n.mesh.rotation.y=Math.atan2(dx,dz);
+      }else{
+        n.wait=1.2+Math.random()*2;
+        chooseNPCTarget(n);
+      }
+    }
+    n.phase+=dt*(walking?7:1.2);
+    n.mesh.userData.limbs.forEach((limb,j)=>{
+      limb.rotation.x=walking?Math.sin(n.phase+(j%2)*Math.PI)*.55:0;
+    });
+    const d=Math.hypot(player.position.x-n.mesh.position.x,player.position.z-n.mesh.position.z);
+    if(d<closestDistance){closestDistance=d;closest=n}
+  });
+  nearbyNPC=closest;
+  talkButton.style.display=(gameStarted&&closest)?"block":"none";
+  if(closest)talkButton.textContent="💬 "+closest.data.name+" से बात करें";
+}
+
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(walkTime+(i%2)*Math.PI)*.7:0});if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
 
 
