@@ -136,3 +136,22 @@ $("build").onclick=build;
 $("mapBtn").onclick=()=>{$("minimap").style.display=$("minimap").style.display==="block"?"none":"block"};
 const villageButton=document.createElement("button");villageButton.id="villageBtn";villageButton.textContent="🏘 VILLAGE";$("world").parentElement.querySelector(".menu").appendChild(villageButton);villageButton.onclick=villagePanel;
 const oldMissionButton=$("missionBtn");oldMissionButton.onclick=()=>{const s=stage();panel("📋 MISSIONS",'<p>Level '+level+' के मिशन:</p><div class="item"><span>🍎 सेब</span><b>'+collectedThisLevel+'/'+(s?s.apples:10)+'</b></div><div class="item"><span>🐁 चूहे</span><b>'+caughtThisLevel+'/'+(s?s.mice:3)+'</b></div>'+(s?'<div class="item"><span>🏗 '+s.name+'</span><b>'+(villageBuilt.includes(s.id)?"DONE":s.cost+" 🪙")+'</b></div>':'')+'<p>Level पूरा करने पर '+(level*25)+' बोनस कॉइन मिलेंगे। अगला Level अपने आप तभी खुलेगा जब सभी मिशन पूरे होंगे।</p>')};
+
+
+// Original cinematic adventure ambience and lightweight game sound effects.
+let audioContext=null,musicTimer=null,musicEnabled=localStorage.getItem("snakeWorldMusic")!=="off";
+function audioSetup(){if(!audioContext){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;audioContext=new C()}if(audioContext.state==="suspended")audioContext.resume()}
+function tone(freq,duration,volume=.035,type="sine",delay=0){
+ if(!audioContext)return;const o=audioContext.createOscillator(),g=audioContext.createGain(),t=audioContext.currentTime+delay;o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(volume,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audioContext.destination);o.start(t);o.stop(t+duration+.03);
+}
+function startMusic(){audioSetup();if(!audioContext||musicTimer||!musicEnabled)return;const notes=[196,246.94,293.66,246.94,174.61,220,261.63,220];let n=0;const play=()=>{if(!musicEnabled)return;const base=notes[n%notes.length];tone(base,2.8,.018,"sine");tone(base*1.5,2.4,.009,"triangle",.08);if(n%4===0)tone(65.4,3,.025,"sine");n++};play();musicTimer=setInterval(play,2600)}
+function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null}}
+function gameSound(kind){audioSetup();if(!audioContext)return;const sounds={apple:[660,880],mouse:[440,330],build:[220,330,440],level:[392,494,587,784],jump:[260]};(sounds[kind]||[440]).forEach((f,i)=>tone(f,.22,.045,"triangle",i*.09))}
+const soundButton=document.createElement("button");soundButton.id="soundBtn";soundButton.textContent=musicEnabled?"♫ MUSIC ON":"♫ MUSIC OFF";$("world").parentElement.querySelector(".menu").appendChild(soundButton);
+soundButton.onclick=()=>{musicEnabled=!musicEnabled;localStorage.setItem("snakeWorldMusic",musicEnabled?"on":"off");soundButton.textContent=musicEnabled?"♫ MUSIC ON":"♫ MUSIC OFF";if(musicEnabled)startMusic();else stopMusic()};
+document.addEventListener("pointerdown",()=>{if(musicEnabled)startMusic()},{once:true});
+const originalAppleSound=nearbyApple;nearbyApple=function(){const before=apples;originalAppleSound();if(apples>before)gameSound("apple")};
+const originalCatchSound=catchMouse;catchMouse=function(){const before=miceCaught;originalCatchSound();if(miceCaught>before)gameSound("mouse")};
+const originalBuildSound=build;build=function(){const before=villageBuilt.length;originalBuildSound();if(villageBuilt.length>before)gameSound("build")};
+const originalCompleteSound=completeLevel;completeLevel=function(){originalCompleteSound();gameSound("level")};
+$("jump").addEventListener("click",()=>gameSound("jump"));
