@@ -85,6 +85,10 @@ button{
  .stat strong{font-size:16px}
  .board{height:52vh}
 }
+
+.audio-options{display:grid;gap:9px;margin:10px 0;color:#d7e8f4;font-size:12px}
+.audio-options label{display:flex;align-items:center;gap:8px}
+.audio-options input{accent-color:#65f5c2}
 </style>
  <link rel="stylesheet" href="css/style.css">
 </head>
@@ -149,6 +153,12 @@ button{
   <option value="normal" selected>Normal</option>
   <option value="fast">Fast</option>
  </select>
+ 
+ <div class="audio-options">
+  <label><input type="checkbox" id="musicToggle" checked> 🎵 Background Music</label>
+  <label><input type="checkbox" id="voiceToggle" checked> 🔊 Hindi Voice</label>
+  <label>Volume <input type="range" id="volumeControl" min="0" max="100" value="35"></label>
+ </div>
  <button id="saveSettings">SAVE</button>
 </div>
 
@@ -174,6 +184,42 @@ let running=false,paused=false,gameEnded=false;
 let timer=null,lastTime=0;
 let speed="normal";
 let touchStart=null;
+
+let audioCtx=null,musicTimer=null,musicOn=true,voiceOn=true,volumeLevel=.35;
+let musicStep=0;
+function audioReady(){
+ try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  if(!audioCtx)audioCtx=new AC();if(audioCtx.state==="suspended")audioCtx.resume();return audioCtx;
+ }catch(e){return null;}
+}
+function tone(freq,duration=.22,type="sine",gain=.035){
+ const ac=audioReady();if(!ac||!musicOn)return;
+ const osc=ac.createOscillator(),amp=ac.createGain(),now=ac.currentTime;
+ osc.type=type;osc.frequency.setValueAtTime(freq,now);
+ amp.gain.setValueAtTime(.0001,now);
+ amp.gain.exponentialRampToValueAtTime(Math.max(.0002,gain*volumeLevel),now+.025);
+ amp.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(amp);amp.connect(ac.destination);osc.start(now);osc.stop(now+duration+.03);
+}
+function musicStart(){
+ if(!musicOn)return;audioReady();if(musicTimer)return;
+ const notes=[261.6,329.6,392,329.6,293.7,349.2,440,392,261.6,329.6,392,523.3,440,392,329.6,293.7];
+ musicTimer=setInterval(()=>{if(!running||paused||!musicOn)return;tone(notes[musicStep++%notes.length],.28,"triangle",.025);},340);
+}
+function musicStop(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+function speakHindi(message){
+ if(!voiceOn||!("speechSynthesis" in window))return;
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(message);u.lang="hi-IN";u.rate=.92;u.pitch=1.02;u.volume=volumeLevel;speechSynthesis.speak(u);}catch(e){}
+}
+function soundEffect(kind){
+ const notes={apple:660,mouse:880,over:165,win:740};tone(notes[kind]||440,.16,"sine",.06);
+}
+function loadAudioSettings(){
+ const m=localStorage.getItem("sgw2music"),v=localStorage.getItem("sgw2voice"),vol=localStorage.getItem("sgw2volume");
+ musicOn=m===null?true:m==="true";voiceOn=v===null?true:v==="true";volumeLevel=vol===null?.35:Number(vol);
+ $("musicToggle").checked=musicOn;$("voiceToggle").checked=voiceOn;$("volumeControl").value=Math.round(volumeLevel*100);
+}
+
 
 const levelNames=[
 "Apple Hunt","Mouse Chase","Jungle Adventure","Rocky Road","River Challenge",
@@ -281,6 +327,7 @@ function showMessage(title,message,button,action){
 }
 
 function startGame(){
+ audioReady();musicStart();
  if(gameEnded){
   level=1;gameEnded=false;resetGame();
  }
@@ -303,7 +350,7 @@ function pauseGame(){
 }
 
 function gameOver(){
- running=false;paused=false;
+ running=false;paused=false;musicStop();soundEffect("over");speakHindi("गेम ओवर। फिर से कोशिश करें।");
  showMessage(
   "GAME OVER",
   "Score: "+score+"\nLevel: "+level+"\nCoins: "+coins,
@@ -317,7 +364,7 @@ function gameOver(){
 }
 
 function finishLevel(){
- running=false;
+ running=false;musicStop();soundEffect("win");speakHindi("बहुत खूब! लेवल पूरा हुआ।");
  const reward=level*20;
  coins+=reward;
  localStorage.setItem("sgw2coins",coins);
@@ -415,11 +462,11 @@ function tick(){
  snake.unshift(head);
 
  if(eating){
-  foods.splice(foodIndex,1);
+  soundEffect("apple");foods.splice(foodIndex,1);speakHindi("शाबाश! सेब मिल गया।");
   applesEaten++;
   score+=10;
  }else if(catching){
-  mice.splice(mouseIndex,1);
+  soundEffect("mouse");mice.splice(mouseIndex,1);speakHindi("वाह! चूहा पकड़ लिया।");
   miceCaught++;
   score+=30;
   coins+=5;
@@ -521,14 +568,54 @@ function mouseDraw(m){
  ctx.restore();
 }
 
+
+function drawLandscape(w,h){
+ const name=levelNames[level-1]||"Jungle";
+ const rocky=/Rocky|Road|Maze|Escape/i.test(name)||[4,19,24,37,44].includes(level);
+ const river=/River|Water|Ocean|Sea/i.test(name)||[5,31,32,33,34,35].includes(level);
+ const night=/Night|Shadow|Dark/i.test(name);
+ const base=ctx.createLinearGradient(0,0,0,h);
+ base.addColorStop(0,night?"#102238":"#174d32");base.addColorStop(1,night?"#07131f":"#28623b");
+ ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
+ // layered distant forest and hills
+ for(let i=0;i<9;i++){
+  const x=i*w/8;
+  ctx.fillStyle=night?"#172b36":(i%2?"#1c5b39":"#246b3d");
+  ctx.beginPath();ctx.arc(x,h*.12,w*.16,Math.PI,Math.PI*2);ctx.fill();
+ }
+ // forest edge trees, trunks and layered leafy crowns
+ for(let side=0;side<2;side++)for(let i=0;i<7;i++){
+  const x=side===0?i*w/7:w-i*w/7;
+  const y=(i%2? h*.08:h*.82);
+  ctx.fillStyle="#573b25";ctx.fillRect(x-3,y,7,h*.18);
+  for(let k=0;k<4;k++){ctx.fillStyle=["#17472d","#23643b","#2d7944"][k%3];ctx.beginPath();ctx.arc(x+(k-1.5)*7,y-k*5,cell*.78,0,Math.PI*2);ctx.fill();}
+ }
+ // ground texture
+ for(let i=0;i<100;i++){const x=(i*73)%w,y=(i*137)%h;ctx.fillStyle=i%2?"#b5d78a22":"#e5f5b51c";ctx.fillRect(x,y,2,2);}
+ if(rocky){
+  ctx.fillStyle="#555b60";ctx.beginPath();ctx.moveTo(w*.08,0);ctx.lineTo(w*.82,0);ctx.lineTo(w*.72,h);ctx.lineTo(w*.02,h);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#777d80";ctx.beginPath();ctx.moveTo(w*.18,0);ctx.lineTo(w*.73,0);ctx.lineTo(w*.62,h);ctx.lineTo(w*.13,h);ctx.closePath();ctx.fill();
+  ctx.strokeStyle="#e8d59a";ctx.lineWidth=3;ctx.setLineDash([16,13]);ctx.beginPath();ctx.moveTo(w*.45,0);ctx.lineTo(w*.37,h);ctx.stroke();ctx.setLineDash([]);
+  for(let i=0;i<35;i++){const x=(i*47)%w,y=(i*89)%h;ctx.fillStyle=i%2?"#aeb2ad":"#343a3d";ctx.beginPath();ctx.ellipse(x,y,cell*.25,cell*.13,i,0,Math.PI*2);ctx.fill();}
+ }else if(river){
+  ctx.strokeStyle="#b5e8ed";ctx.lineWidth=cell*2.5;ctx.globalAlpha=.55;ctx.beginPath();ctx.moveTo(0,h*.68);ctx.bezierCurveTo(w*.3,h*.4,w*.55,h*.95,w,h*.48);ctx.stroke();
+  const rg=ctx.createLinearGradient(0,h*.35,w,h*.85);rg.addColorStop(0,"#45c9e8");rg.addColorStop(.5,"#087cae");rg.addColorStop(1,"#42c6df");
+  ctx.globalAlpha=1;ctx.strokeStyle=rg;ctx.lineWidth=cell*1.8;ctx.beginPath();ctx.moveTo(0,h*.68);ctx.bezierCurveTo(w*.3,h*.4,w*.55,h*.95,w,h*.48);ctx.stroke();
+  ctx.strokeStyle="#d9fbff99";ctx.lineWidth=2;for(let i=0;i<10;i++){const x=(i*67)%w,y=h*(.48+(i%4)*.09);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+cell*1.2,y-3);ctx.stroke();}
+ }else{
+  // jungle trail and shrubs
+  ctx.strokeStyle="#9c8150";ctx.lineWidth=cell*1.15;ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(w*.05,h*.92);ctx.bezierCurveTo(w*.28,h*.72,w*.65,h*.34,w*.95,h*.08);ctx.stroke();ctx.globalAlpha=1;
+  for(let i=0;i<22;i++){const x=(i*53)%w,y=(i*97)%h;ctx.fillStyle=i%2?"#3f8b49":"#6b9c43";ctx.beginPath();ctx.arc(x,y,cell*.4,0,Math.PI*2);ctx.fill();}
+ }
+}
+
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;
  if(!w||!h)return;
 
  const theme=themes[Math.floor((level-1)/5)];
  ctx.clearRect(0,0,w,h);
- ctx.fillStyle=theme[0];
- ctx.fillRect(0,0,w,h);
+ drawLandscape(w,h);
 
  for(let x=0;x<cols;x++){
   for(let y=0;y<rows;y++){
@@ -689,12 +776,15 @@ $("settingsButton").onclick=()=>{
 
 $("saveSettings").onclick=()=>{
  speed=$("speedSelect").value;
- $("settings").hidden=true;
+ musicOn=$("musicToggle").checked;voiceOn=$("voiceToggle").checked;volumeLevel=Number($("volumeControl").value)/100;
+ localStorage.setItem("sgw2music",musicOn);localStorage.setItem("sgw2voice",voiceOn);localStorage.setItem("sgw2volume",volumeLevel);
+ musicStop();if(running&&musicOn)musicStart();$("settings").hidden=true;
 };
 
 window.addEventListener("resize",resize);
 
 // Initial game setup
+loadAudioSettings();
 resize();
 resetGame();
 showMessage(
