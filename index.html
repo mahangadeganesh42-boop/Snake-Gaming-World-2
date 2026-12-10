@@ -938,6 +938,7 @@ function gameLoop(){
 window.__SGW2__={getState:()=>({snake,foods,mice,direction,level,running,paused,cols,rows,score})};
 
 // Two large relative steering buttons for simple, responsive mobile control.
+// Default movement is deliberately slower to give mobile players time to steer.
 document.querySelectorAll("[data-turn]").forEach(button=>{
  button.addEventListener("click",e=>{
   e.preventDefault();
