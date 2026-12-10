@@ -155,3 +155,5 @@ const originalCatchSound=catchMouse;catchMouse=function(){const before=miceCaugh
 const originalBuildSound=build;build=function(){const before=villageBuilt.length;originalBuildSound();if(villageBuilt.length>before)gameSound("build")};
 const originalCompleteSound=completeLevel;completeLevel=function(){originalCompleteSound();gameSound("level")};
 $("jump").addEventListener("click",()=>gameSound("jump"));
+
+$("collect").onclick=nearbyApple;$("catch").onclick=catchMouse;$("build").onclick=build;
