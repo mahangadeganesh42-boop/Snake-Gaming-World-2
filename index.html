@@ -145,16 +145,17 @@ header{display:none!important}
 .three-world{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;display:block}
 body.three-active .board>canvas{display:none}
 .overlay{position:fixed!important;inset:0!important;z-index:7!important;background:#06101ebd}
-.controls{z-index:5;bottom:12px;left:10px}
-.dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px);gap:4px}
-.dpad button{font-size:25px;border-radius:13px;min-height:50px;touch-action:manipulation}
+.controls{z-index:5;bottom:18px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);justify-content:space-between;pointer-events:none}
+.dpad{display:flex;width:100%;justify-content:space-between;gap:18px;pointer-events:auto}
+.dpad .turn-button{width:min(42vw,170px);height:76px;min-height:76px;font-size:20px;font-weight:900;letter-spacing:.5px;border-radius:18px;background:linear-gradient(145deg,#17634fef,#092638f2);border:2px solid #8dffdcaa;box-shadow:0 5px 18px #0008;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.dpad .turn-button:active{transform:scale(.96);background:#1b8c6d}
 .actions{z-index:5;bottom:12px;right:10px}
 .actions button{font-size:11px;padding:11px 12px;min-height:42px}
 .camera-controls{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 10px);right:9px;display:flex;gap:4px;align-items:center}
 .camera-controls button{margin:0;padding:10px 11px;min-height:43px;font-size:10px;background:#092638d9;color:#fff;border:1px solid #b8eee077;border-radius:10px;touch-action:manipulation}
 .stats{z-index:4}
 .settings{z-index:8}
-@media(max-width:390px){.dpad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,49px)}.camera-controls button{padding:9px 8px;font-size:9px}.actions button{padding:10px 9px}}
+@media(max-width:390px){.dpad .turn-button{height:68px;min-height:68px;font-size:17px}.camera-controls button{padding:9px 8px;font-size:9px}.actions button{padding:10px 9px}}
 
 /* Keep the three primary counters centered and clear of landscape cutouts */
 .stats{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(320px,94vw)!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;}
@@ -203,12 +204,10 @@ body.three-active .board>canvas{display:none}
   </div>
  </div>
 
-<div class="controls">
+<div class="controls" aria-label="Snake direction controls">
  <div class="dpad">
-  <button class="up" data-dir="0,-1">▲</button>
-  <button class="left" data-dir="-1,0">◀</button>
-  <button class="down" data-dir="0,1">▼</button>
-  <button class="right" data-dir="1,0">▶</button>
+  <button class="left turn-button" data-turn="left" aria-label="Turn left">◀ LEFT</button>
+  <button class="right turn-button" data-turn="right" aria-label="Turn right">RIGHT ▶</button>
  </div>
 </div>
 
@@ -434,8 +433,8 @@ function startGame(){
  clearInterval(timer);
  if(frameHandle!==null)cancelAnimationFrame(frameHandle);
  lastTime=performance.now();
- const base=speed==="slow"?190:speed==="fast"?95:145;
- const interval=Math.max(65,base-(level-1)*1.3);
+ const base=speed==="slow"?320:speed==="fast"?220:270;
+ const interval=Math.max(170,base-(level-1)*0.7);
  timer=setInterval(()=>{if(running&&!paused)tick();},interval);
  musicStart();
  frameHandle=requestAnimationFrame(gameLoop);
@@ -508,6 +507,12 @@ function finishLevel(){
 function changeDirection(x,y){
  if(x===-direction.x&&y===-direction.y)return;
  nextDirection={x,y};
+}
+function turnSnake(side){
+ const d=nextDirection;
+ const next=side==="left"?{x:d.y,y:-d.x}:{x:-d.y,y:d.x};
+ if(next.x===-direction.x&&next.y===-direction.y)return;
+ nextDirection=next;
 }
 
 function moveMice(head){
@@ -932,13 +937,12 @@ function gameLoop(){
 // Expose read-only game state to the Three.js renderer; gameplay logic remains here.
 window.__SGW2__={getState:()=>({snake,foods,mice,direction,level,running,paused,cols,rows,score})};
 
-// Direction buttons: use click for reliable Android WebView touch activation.
-document.querySelectorAll("[data-dir]").forEach(button=>{
+// Two large relative steering buttons for simple, responsive mobile control.
+document.querySelectorAll("[data-turn]").forEach(button=>{
  button.addEventListener("click",e=>{
   e.preventDefault();
   e.stopPropagation();
-  const v=button.dataset.dir.split(",").map(Number);
-  changeDirection(v[0],v[1]);
+  turnSnake(button.dataset.turn);
  });
  button.addEventListener("contextmenu",e=>e.preventDefault());
 });
@@ -995,7 +999,7 @@ $("saveSettings").onclick=()=>{
  musicOn=$("musicToggle").checked;voiceOn=$("voiceToggle").checked;volumeLevel=Number($("volumeControl").value)/100;
  localStorage.setItem("sgw2music",musicOn);localStorage.setItem("sgw2voice",voiceOn);localStorage.setItem("sgw2volume",volumeLevel);
  musicStop();if(running&&musicOn)musicStart();
- if(running){clearInterval(timer);const base=speed==="slow"?190:speed==="fast"?95:145;timer=setInterval(()=>{if(running&&!paused)tick();},Math.max(65,base-(level-1)*1.3));}
+ if(running){clearInterval(timer);const base=speed==="slow"?320:speed==="fast"?220:270;timer=setInterval(()=>{if(running&&!paused)tick();},Math.max(170,base-(level-1)*0.7));}
  $("settings").hidden=true;
 };
 
