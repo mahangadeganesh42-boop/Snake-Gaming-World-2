@@ -53,7 +53,7 @@ let moveX=0,moveY=0;const joy=$("joystick"),stick=$("stick");joy.addEventListene
 function updateJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.max(1,Math.hypot(dx,dy)),scale=Math.min(1,len/(r.width*.34));moveX=dx/len*scale;moveY=dy/len*scale;stick.style.transform="translate(calc(-50% + "+moveX*35+"px),calc(-50% + "+moveY*35+"px))"}
 let cameraYaw=0,cameraPitch=.23,cameraDistance=10,lookPointer=null;
 renderer.domElement.addEventListener("pointerdown",e=>{lookPointer={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener("pointermove",e=>{if(!lookPointer||lookPointer.id!==e.pointerId)return;cameraYaw-=(e.clientX-lookPointer.x)*.006;cameraPitch=Math.max(-.1,Math.min(.75,cameraPitch+(e.clientY-lookPointer.y)*.003));lookPointer.x=e.clientX;lookPointer.y=e.clientY});
+renderer.domElement.addEventListener("pointermove",e=>{if(!lookPointer||lookPointer.id!==e.pointerId)return;cameraYaw-=(e.clientX-lookPointer.x)*cameraSensitivity;cameraPitch=Math.max(-.1,Math.min(.75,cameraPitch+(e.clientY-lookPointer.y)*cameraSensitivity*.5));lookPointer.x=e.clientX;lookPointer.y=e.clientY});
 renderer.domElement.addEventListener("pointerup",()=>lookPointer=null);renderer.domElement.addEventListener("pointercancel",()=>lookPointer=null);
 document.addEventListener("keydown",e=>{if(e.key==="w"||e.key==="ArrowUp")moveY=-1;if(e.key==="s"||e.key==="ArrowDown")moveY=1;if(e.key==="a"||e.key==="ArrowLeft")moveX=-1;if(e.key==="d"||e.key==="ArrowRight")moveX=1});
 document.addEventListener("keyup",e=>{if(["w","s","a","d","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.key)){moveX=0;moveY=0}});
@@ -127,7 +127,7 @@ let audioCtx=null,audioTimer=null,soundEnabled=localStorage.getItem("snakeWorldS
 function soundNote(freq,duration=.22,type="sine",gain=.035){
   if(!soundEnabled)return;
   try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();
-    const osc=audioCtx.createOscillator(),amp=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;amp.gain.setValueAtTime(gain,audioCtx.currentTime);amp.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(amp);amp.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);
+    const osc=audioCtx.createOscillator(),amp=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;amp.gain.setValueAtTime(gain*masterVolume,audioCtx.currentTime);amp.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(amp);amp.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);
   }catch(e){}
 }
 const melody=[392,494,587,494,440,523,659,523,392,494,587,784,659,587,494,440];
@@ -178,3 +178,74 @@ setInterval(()=>{
   scene.fog.color.copy(scene.background);
   sun.color.setRGB(1,.72+.25*daylight,.52+.42*daylight);
 },1000);
+
+
+// ===== CINEMATIC STARTUP, OFFLINE LOBBY & SETTINGS =====
+let gameStarted=false;
+let masterVolume=Number(localStorage.getItem("snakeWorldVolume")||"0.65");
+let cameraSensitivity=Number(localStorage.getItem("snakeWorldSensitivity")||"0.006");
+function showLobby(){
+  $("introScreen").style.display="none";
+  $("mainMenu").style.display="flex";
+  $("mainMenu").style.opacity="0";
+  requestAnimationFrame(()=>{$("mainMenu").style.transition="opacity .7s";$("mainMenu").style.opacity="1"});
+}
+function enterGame(){
+  gameStarted=true;
+  $("mainMenu").style.display="none";
+  $("introScreen").style.display="none";
+  document.querySelector(".hud").style.display="block";
+  toast("स्वागत है Ganesh! आपका Adventure शुरू होता है।");
+  if(hindiVoiceOn)speakHindi("नमस्ते गणेश महांगड़े! आपका स्नेक वर्ल्ड एडवेंचर शुरू होता है।");
+  if(soundEnabled&&!audioTimer)startMusic();
+}
+$("introScreen").addEventListener("click",showLobby);
+setTimeout(()=>{if(!gameStarted&&$("introScreen").style.display!=="none")showLobby()},5200);
+$("startGameBtn").onclick=enterGame;
+function lobbyPanel(title,html){
+  $("mainMenu").style.display="none";
+  panel(title,html);
+  $("panelClose").onclick=()=>{
+    $("panel").style.display="none";
+    if(!gameStarted)$("mainMenu").style.display="flex";
+  };
+}
+function settingsPanel(){
+  const html='<p>अपनी पसंद के अनुसार गेम सेट करें। बदलाव इसी मोबाइल में सेव होंगे।</p>'+
+    '<div class="item"><span>🎵 Music / Sound Volume</span><b id="volumeLabel">'+Math.round(masterVolume*100)+'%</b></div>'+
+    '<input id="volumeSetting" type="range" min="0" max="100" value="'+Math.round(masterVolume*100)+'" style="width:100%;accent-color:#e9c56d">'+
+    '<div class="item"><span>🎥 Camera Sensitivity</span><b id="sensitivityLabel">'+Math.round(cameraSensitivity*1000)/10+'</b></div>'+
+    '<input id="sensitivitySetting" type="range" min="2" max="15" value="'+Math.round(cameraSensitivity*1000)+'" style="width:100%;accent-color:#e9c56d">'+
+    '<div class="item"><span>🖥 Graphics Quality</span><select id="graphicsSetting" style="background:#294737;color:white;padding:8px;border-radius:8px"><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></div>'+
+    '<div class="item"><span>🔊 Game Sound</span><button id="settingsSound">'+(soundEnabled?'ON':'OFF')+'</button></div>'+
+    '<div class="item"><span>🗣 Hindi Voice Guide</span><button id="settingsVoice">'+(hindiVoiceOn?'ON':'OFF')+'</button></div>'+
+    '<div class="item"><span>🎮 HUD Layout</span><button id="settingsHud">CUSTOMIZE</button></div>'+
+    '<p style="font-size:11px">Graphics आपके मोबाइल की क्षमता के अनुसार काम करेंगे। बेहतर FPS के लिए Low या Medium चुनें।</p>'+
+    '<button id="saveSettings">SAVE SETTINGS</button>';
+  lobbyPanel("⚙ GAME SETTINGS",html);
+  const quality=localStorage.getItem("snakeWorldGraphics")||"High";
+  $("graphicsSetting").value=quality;
+  $("volumeSetting").oninput=e=>{$("volumeLabel").textContent=e.target.value+"%";masterVolume=Number(e.target.value)/100;localStorage.setItem("snakeWorldVolume",String(masterVolume))};
+  $("sensitivitySetting").oninput=e=>{$("sensitivityLabel").textContent=(Number(e.target.value)/10).toFixed(1);cameraSensitivity=Number(e.target.value)/1000;localStorage.setItem("snakeWorldSensitivity",String(cameraSensitivity))};
+  $("settingsSound").onclick=()=>{$("soundBtn").click();$("settingsSound").textContent=soundEnabled?"ON":"OFF"};
+  $("settingsVoice").onclick=()=>{$("voiceBtn").click();$("settingsVoice").textContent=hindiVoiceOn?"ON":"OFF"};
+  $("settingsHud").onclick=()=>{ $("panel").style.display="none";$("mainMenu").style.display="none";enterGame();$("hudBtn").click(); };
+  $("saveSettings").onclick=()=>{
+    const q=$("graphicsSetting").value;localStorage.setItem("snakeWorldGraphics",q);
+    const ratios={Low:1,Medium:1.25,High:1.5,Ultra:1.7};
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratios[q]||1.5));
+    renderer.setSize(innerWidth,innerHeight);
+    toast("Settings सेव हो गईं");$("panel").style.display="none";
+    if(!gameStarted)$("mainMenu").style.display="flex";
+  };
+}
+$("settingsMenuBtn").onclick=settingsPanel;
+$("characterMenuBtn").onclick=()=>lobbyPanel("🧍 CHARACTER",'<p>Character चुनने और खरीदने के लिए Start Game दबाकर गेम में Character मेन्यू खोलें।</p><button id="openCharacterNow">OPEN CHARACTER MENU</button>');
+$("missionsMenuBtn").onclick=()=>lobbyPanel("📋 MISSIONS",'<p>अपने जंगल के मिशन पूरे करें, सेब और चूहे इकट्ठा करें, फिर गाँव विकसित करें।</p><button id="openMissionsNow">VIEW MISSIONS</button>');
+$("shopMenuBtn").onclick=()=>lobbyPanel("🛒 SHOP",'<p>गेम में कॉइन कमाकर नए Characters और गाँव की इमारतें खरीदें।</p><button id="openShopNow">OPEN SHOP</button>');
+$("panelBody").addEventListener("click",e=>{
+  if(e.target.id==="openCharacterNow"){ $("panel").style.display="none";enterGame();characters()}
+  if(e.target.id==="openMissionsNow"){ $("panel").style.display="none";enterGame();missions()}
+  if(e.target.id==="openShopNow"){ $("panel").style.display="none";enterGame();shop()}
+});
+document.querySelector(".hud").style.display="none";
