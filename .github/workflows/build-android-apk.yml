@@ -1,4 +1,4 @@
-name: Build Snake Gaming World 2 APK
+name: Build Snake World APK
 
 on:
   push:
@@ -68,7 +68,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: snake-gaming-world-2-debug-apk
+          name: snake-world-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
