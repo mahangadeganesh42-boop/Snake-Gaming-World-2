@@ -62,3 +62,95 @@ const vForward=new THREE.Vector3(),vRight=new THREE.Vector3(),wish=new THREE.Vec
 function drawMap(){const c=$("minimap"),x=c.getContext("2d");x.clearRect(0,0,128,128);x.fillStyle="#315b35";x.fillRect(0,0,128,128);x.fillStyle="#268aa3";x.fillRect(89,0,9,128);x.fillStyle="#bca47b";x.fillRect(25,0,5,128);x.fillStyle="#ffcf55";x.beginPath();x.arc(64+player.position.x*.7,64+player.position.z*.7,4,0,Math.PI*2);x.fill();if(houseBuilt){x.fillStyle="#e8e1c7";x.fillRect(55,55,8,8)}}
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(walkTime+(i%2)*Math.PI)*.7:0});if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
+
+
+// ===== SNAKE WORLD EXPANSION: VILLAGE, MISSIONS, REWARDS & AUDIO =====
+const villageBuildings = [
+  {id:"farm",name:"खेती का खेत",cost:60,level:2,color:0x658b3e,kind:"farm"},
+  {id:"well",name:"पानी का कुआँ",cost:80,level:3,color:0x87928a,kind:"well"},
+  {id:"road",name:"गाँव की सड़क",cost:100,level:4,color:0x9b8969,kind:"road"},
+  {id:"bridge",name:"लकड़ी का पुल",cost:120,level:5,color:0x80552f,kind:"bridge"},
+  {id:"shop",name:"गाँव की दुकान",cost:160,level:6,color:0x9a6837,kind:"shop"},
+  {id:"school",name:"स्कूल",cost:220,level:7,color:0xd4c18b,kind:"school"},
+  {id:"hospital",name:"अस्पताल",cost:280,level:8,color:0xe6e5dc,kind:"hospital"},
+  {id:"park",name:"पार्क",cost:180,level:9,color:0x397d45,kind:"park"},
+  {id:"power",name:"बिजली घर",cost:320,level:10,color:0x68777d,kind:"power"}
+];
+const builtSet = new Set(JSON.parse(localStorage.getItem("snakeWorldBuildings") || "[]"));
+function saveBuildings(){localStorage.setItem("snakeWorldBuildings",JSON.stringify([...builtSet]));}
+function placeBuilding(def){
+  const g=new THREE.Group(), wall=new THREE.MeshStandardMaterial({color:def.color,roughness:.85});
+  if(def.kind==="farm"){
+    const soil=new THREE.Mesh(new THREE.BoxGeometry(9,.18,7),new THREE.MeshStandardMaterial({color:0x765337}));soil.position.y=.08;g.add(soil);
+    for(let i=0;i<5;i++){const row=new THREE.Mesh(new THREE.BoxGeometry(.13,.65,6),new THREE.MeshStandardMaterial({color:0x6e9b42}));row.position.set(-3.5+i*1.7,.45,0);g.add(row)}
+  } else if(def.kind==="well"){
+    const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.4,1,12),wall);ring.position.y=.5;g.add(ring);
+    const water=new THREE.Mesh(new THREE.CircleGeometry(1.05,16),mats.water);water.rotation.x=-Math.PI/2;water.position.y=1.02;g.add(water);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.8,6),mats.trunk);post.position.set(1.3,1.4,0);g.add(post);
+  } else if(def.kind==="road"){
+    const slab=new THREE.Mesh(new THREE.BoxGeometry(12,.18,4),wall);slab.position.y=.1;g.add(slab);
+    const stripe=new THREE.Mesh(new THREE.BoxGeometry(11,.03,.12),new THREE.MeshStandardMaterial({color:0xe7d9a2}));stripe.position.y=.21;g.add(stripe);
+  } else if(def.kind==="bridge"){
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(11,.35,3.8),wall);deck.position.y=.7;g.add(deck);
+    for(const x of [-4.5,4.5])for(const z of [-1.6,1.6]){const rail=new THREE.Mesh(new THREE.BoxGeometry(.2,1.1,.2),mats.trunk);rail.position.set(x,1.35,z);g.add(rail)}
+  } else {
+    const w=def.kind==="school"?8:6,d=def.kind==="hospital"?7:5,h=def.kind==="shop"?3:4;
+    const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);body.position.y=h/2;g.add(body);
+    const roof=new THREE.Mesh(new THREE.ConeGeometry(w*.72,2.1,4),def.kind==="hospital"?new THREE.MeshStandardMaterial({color:0xc84b4b}):mats.roof);roof.position.y=h+1;roof.rotation.y=Math.PI/4;g.add(roof);
+    const door=new THREE.Mesh(new THREE.BoxGeometry(1.2,2,.15),mats.trunk);door.position.set(0,1,d/2+.08);g.add(door);
+    if(def.kind==="park"){for(let i=0;i<3;i++){const treeMesh=tree(-2+i*2,0,.32);treeMesh.position.z=0;g.add(treeMesh)}}
+    if(def.kind==="power"){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.13,.2,7,7),mats.stone);pole.position.set(4,5,0);g.add(pole);const arm=new THREE.Mesh(new THREE.BoxGeometry(3,.15,.15),mats.stone);arm.position.set(4,7.8,0);g.add(arm)}
+  }
+  g.position.set(-17+(builtSet.size%3)*11,.02,-18+Math.floor(builtSet.size/3)*11);scene.add(g);
+}
+function restoreBuildings(){for(const d of villageBuildings)if(builtSet.has(d.id))placeBuilding(d)}
+restoreBuildings();
+function villagePanel(){
+  const rows=villageBuildings.map(d=>'<div class="item"><span>'+d.name+'<br><small>Level '+d.level+' • '+d.cost+' 🪙</small></span><button data-building="'+d.id+'" '+(builtSet.has(d.id)?'disabled':'')+'>'+(builtSet.has(d.id)?'BUILT':'BUILD')+'</button></div>').join("");
+  panel("🏘 VILLAGE DEVELOPMENT",'<p>अपने जंगल को विकसित गाँव में बदलो। हर इमारत खरीदने के लिए Level और Coins चाहिए।</p>'+rows+'<p>बनी हुई इमारतें गेम बंद करने के बाद भी सेव रहेंगी।</p>');
+  $("panelBody").querySelectorAll("[data-building]").forEach(b=>b.onclick=()=>buyBuilding(b.dataset.building));
+}
+function buyBuilding(id){
+  const d=villageBuildings.find(x=>x.id===id);if(!d)return;
+  if(builtSet.has(id)){toast("यह इमारत पहले से बनी है");return}
+  if(level<d.level){toast("यह Level "+d.level+" पर खुलेगी");return}
+  if(coins<d.cost){toast("कॉइन कम हैं • "+d.cost+" चाहिए");return}
+  coins-=d.cost;builtSet.add(id);placeBuilding(d);saveBuildings();save();ui();villagePanel();toast(d.name+" बन गया!");
+}
+$("villageBtn").onclick=villagePanel;
+$("rewardBtn").onclick=()=>{
+  const today=new Date().toISOString().slice(0,10),last=localStorage.getItem("snakeWorldDailyReward");
+  if(last===today){toast("आज का Daily Reward मिल चुका है");return}
+  const reward=50+Math.min(level,10)*5;coins+=reward;localStorage.setItem("snakeWorldDailyReward",today);save();ui();toast("Daily Reward +"+reward+" Coins 🎁");
+};
+let audioCtx=null,audioTimer=null,soundEnabled=localStorage.getItem("snakeWorldSound")!=="off",musicStep=0;
+function soundNote(freq,duration=.22,type="sine",gain=.035){
+  if(!soundEnabled)return;
+  try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();
+    const osc=audioCtx.createOscillator(),amp=audioCtx.createGain();osc.type=type;osc.frequency.value=freq;amp.gain.setValueAtTime(gain,audioCtx.currentTime);amp.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);osc.connect(amp);amp.connect(audioCtx.destination);osc.start();osc.stop(audioCtx.currentTime+duration);
+  }catch(e){}
+}
+const melody=[392,494,587,494,440,523,659,523,392,494,587,784,659,587,494,440];
+function startMusic(){if(audioTimer)clearInterval(audioTimer);if(!soundEnabled)return;audioTimer=setInterval(()=>{soundNote(melody[musicStep%melody.length],.32,"triangle",.018);if(musicStep%4===0)soundNote(98,.42,"sine",.012);musicStep++},390)}
+function refreshSoundButton(){$("soundBtn").textContent=soundEnabled?"🔊 SOUND ON":"🔇 SOUND OFF"}
+$("soundBtn").onclick=()=>{soundEnabled=!soundEnabled;localStorage.setItem("snakeWorldSound",soundEnabled?"on":"off");refreshSoundButton();if(soundEnabled)startMusic();else{clearInterval(audioTimer);audioTimer=null}toast(soundEnabled?"Original game music चालू":"आवाज़ बंद")};
+refreshSoundButton();
+document.addEventListener("pointerdown",()=>{if(soundEnabled&&!audioTimer)startMusic()},{once:true});
+const oldToast=toast;
+toast=function(message){oldToast(message);if(soundEnabled){if(/मिला|पकड़ा|बन गया|UNLOCKED|Reward/i.test(message))soundNote(660,.16,"sine",.05);else soundNote(220,.08,"square",.012)}};
+const oldBuild=build;
+build=function(){if(!houseBuilt){oldBuild();return}villagePanel();};
+function restoreSelectedCharacter(){
+  const id=localStorage.getItem("snakeWorldCharacter");if(!id||id==="explorer")return;
+  const colors={ranger:0x476a48,survivor:0x8a5435,guard:0x253d35};
+  if(colors[id]){scene.remove(player);player=makePerson(colors[id]);scene.add(player);player.position.set(0,0,0)}
+}
+restoreSelectedCharacter();
+function restoreHudPositions(){
+  for(const id of ["joystick","actions","camera"]){const p=JSON.parse(localStorage.getItem("snakeWorldHud_"+id)||"null");if(p){const el=$(id);el.style.left=p.left;el.style.top=p.top;el.style.right="auto";el.style.bottom="auto"}}
+}
+restoreHudPositions();
+for(const el of [$("joystick"),$("actions"),$("camera")]){
+  const savePosition=()=>{if(editHUD){localStorage.setItem("snakeWorldHud_"+el.id,JSON.stringify({left:el.style.left||el.offsetLeft+"px",top:el.style.top||el.offsetTop+"px"}))}};
+  el.addEventListener("pointerup",savePosition);
+}
