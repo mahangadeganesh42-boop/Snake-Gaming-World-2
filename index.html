@@ -966,7 +966,8 @@ $("restartButton").onclick=()=>{
  running=false;
  paused=false;
  gameEnded=false;
- clearTimeout(timer);
+ clearInterval(timer);
+ timer=null;
  resetGame();
  showMessage("NEW GAME","Game ready hai!","START GAME",startGame);
 };
