@@ -17,7 +17,65 @@ const river=new THREE.Mesh(new THREE.PlaneGeometry(12,250),mats.water);river.rot
 for(let i=0;i<48;i++){const x=25+Math.sin(i*.43)*6,z=-120+i*5.1;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+(i%3)*.25,0),mats.stone);rock.position.set(x,.1,z);scene.add(rock)}
 const path=new THREE.Mesh(new THREE.PlaneGeometry(7,150),new THREE.MeshStandardMaterial({color:0x9b8a67,roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(-16,.015,0);scene.add(path);
 
-function makePerson(shirtColor=0x273c55){const g=new THREE.Group();const shirt=new THREE.MeshStandardMaterial({color:shirtColor,roughness:.8}),pants=new THREE.MeshStandardMaterial({color:0x262c32,roughness:.9}),skin=new THREE.MeshStandardMaterial({color:0xc58e68,roughness:.8}),boots=new THREE.MeshStandardMaterial({color:0x17191a});const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,5,10),shirt);torso.position.y=1.65;g.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);head.position.y=2.55;g.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.35,14,9,0,Math.PI*2,0,Math.PI*.55),mats.black);hair.position.y=2.68;g.add(hair);const limbs=[];for(const x of [-.28,.28]){const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.65,4,8),shirt);arm.position.set(x,1.72,0);g.add(arm);limbs.push(arm);const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.7,4,8),pants);leg.position.set(x*.72,.62,0);g.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.25,.16,.42),boots);foot.position.set(x*.72,.16,.1);g.add(foot);limbs.push(leg)}g.userData.limbs=limbs;return g}
+function makePerson(shirtColor=0x273c55){
+  // Original PUBG-inspired tactical adventurer built from lightweight Three.js meshes.
+  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+  const shirt=new THREE.MeshStandardMaterial({color:shirtColor,roughness:.78});
+  const fabric=new THREE.MeshStandardMaterial({color:0x303b35,roughness:.95});
+  const pants=new THREE.MeshStandardMaterial({color:0x252c2b,roughness:.95});
+  const vest=new THREE.MeshStandardMaterial({color:0x4b5144,roughness:.9});
+  const trim=new THREE.MeshStandardMaterial({color:0x171d1c,roughness:.8});
+  const skin=new THREE.MeshStandardMaterial({color:0xc58e68,roughness:.82});
+  const bootMat=new THREE.MeshStandardMaterial({color:0x17191a,roughness:.9});
+  const metal=new THREE.MeshStandardMaterial({color:0x777d78,metalness:.55,roughness:.45});
+  const add=(geo,mat,parent,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m};
+  // torso, tactical vest, shoulder straps and utility belt
+  add(new THREE.CapsuleGeometry(.39,.82,5,10),shirt,body,0,1.62,0,1.12,1,0.78);
+  add(new THREE.BoxGeometry(.68,.92,.23),vest,body,0,1.67,.29);
+  add(new THREE.BoxGeometry(.13,.9,.08),trim,body,-.23,1.68,.42);
+  add(new THREE.BoxGeometry(.13,.9,.08),trim,body,.23,1.68,.42);
+  add(new THREE.BoxGeometry(.78,.14,.38),trim,body,0,1.08,0);
+  add(new THREE.BoxGeometry(.18,.16,.08),metal,body,0,1.08,.22);
+  for(const x of [-.27,.27]){
+    add(new THREE.BoxGeometry(.2,.28,.18),vest,body,x,1.48,.43);
+    add(new THREE.BoxGeometry(.18,.2,.13),trim,body,x,1.25,.43);
+  }
+  // backpack and shoulder pads
+  add(new THREE.BoxGeometry(.56,.72,.25),fabric,body,0,1.78,-.34);
+  add(new THREE.BoxGeometry(.62,.2,.3),trim,body,0,2.08,-.34);
+  // neck, detailed head, ears, nose, eyes and protective helmet
+  add(new THREE.CylinderGeometry(.13,.15,.22,10),skin,body,0,2.22,0);
+  add(new THREE.SphereGeometry(.3,18,14),skin,body,0,2.53,.015,1,.98,.92);
+  for(const x of [-.29,.29])add(new THREE.SphereGeometry(.075,10,8),skin,body,x,2.52,0);
+  for(const x of [-.105,.105]){
+    add(new THREE.SphereGeometry(.035,8,6),trim,body,x,2.57,.275);
+    add(new THREE.BoxGeometry(.09,.025,.025),trim,body,x,2.63,.27);
+  }
+  add(new THREE.ConeGeometry(.055,.13,8),skin,body,0,2.49,.3,1,1,1);
+  add(new THREE.SphereGeometry(.32,16,10,0,Math.PI*2,0,Math.PI*.48),fabric,body,0,2.69,0,1.12,.72,1);
+  add(new THREE.BoxGeometry(.72,.07,.22),trim,body,0,2.61,.02);
+  // articulated arms and legs: pivots are used by the existing walk animation
+  const limbs=[];
+  for(const x of [-1,1]){
+    const shoulder=new THREE.Group();shoulder.position.set(x*.48,1.98,0);body.add(shoulder);
+    add(new THREE.SphereGeometry(.19,10,8),vest,shoulder,0,0,0,1,1,.95);
+    add(new THREE.CapsuleGeometry(.135,.38,4,8),shirt,shoulder,0,-.29,0);
+    add(new THREE.CapsuleGeometry(.115,.34,4,8),skin,shoulder,0,-.68,.015);
+    add(new THREE.SphereGeometry(.13,10,8),trim,shoulder,0,-.79,.03);
+    limbs.push(shoulder);
+    const hip=new THREE.Group();hip.position.set(x*.22,1.02,0);body.add(hip);
+    add(new THREE.CapsuleGeometry(.18,.53,4,8),pants,hip,0,-.39,0,1,1.05,1);
+    add(new THREE.BoxGeometry(.39,.2,.36),fabric,hip,0,-.36,.02);
+    add(new THREE.CapsuleGeometry(.13,.22,4,8),pants,hip,0,-.78,0);
+    add(new THREE.BoxGeometry(.3,.17,.48),bootMat,hip,0,-.96,.1);
+    add(new THREE.BoxGeometry(.31,.045,.48),trim,hip,0,-1.045,.1);
+    limbs.push(hip);
+  }
+  // small radio and side utility pouch
+  add(new THREE.BoxGeometry(.14,.24,.12),trim,body,-.43,1.75,-.02);
+  add(new THREE.BoxGeometry(.2,.24,.18),fabric,body,.43,1.02,-.02);
+  g.userData.limbs=limbs;g.userData.body=body;return g;
+}
 let player=makePerson();scene.add(player);player.position.set(0,0,0);
 const appleMeshes=[],applePositions=[];function addApple(x,z){const g=new THREE.Group();const a=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),mats.apple);a.scale.set(1,.9,1);g.add(a);const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.22,6),mats.trunk);stem.position.y=.48;g.add(stem);g.position.set(x,.55,z);scene.add(g);appleMeshes.push(g);applePositions.push({x,z,mesh:g})}
 for(let i=0;i<18;i++){const a=i*2.4,r=9+(i%4)*4;addApple(Math.cos(a)*r,Math.sin(a)*r)}
