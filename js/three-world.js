@@ -78,6 +78,7 @@ const villageStages = {
   11:{name:"बिजली घर",id:"power",cost:600,apples:10,mice:4}
 };
 let villageBuilt=JSON.parse(localStorage.getItem("snakeWorldVillage")||"[]");
+if(houseBuilt&&!villageBuilt.includes("house")){villageBuilt.push("house");localStorage.setItem("snakeWorldVillage",JSON.stringify(villageBuilt))}
 function saveVillage(){localStorage.setItem("snakeWorldVillage",JSON.stringify(villageBuilt))}
 function makeVillageBuilding(id){
  const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x916039}),roofMat=new THREE.MeshStandardMaterial({color:0x8b4932}),green=new THREE.MeshStandardMaterial({color:0x427b3d}),stone=new THREE.MeshStandardMaterial({color:0x898b82}),blue=new THREE.MeshStandardMaterial({color:0x438baf});
