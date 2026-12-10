@@ -1,0 +1,17 @@
+{
+  "name": "snake-gaming-world-2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Snake Gaming World 2 Android app",
+  "scripts": {
+    "build:web": "mkdir -p www && cp index.html www/index.html && cp -R css js www/",
+    "android:sync": "npm run build:web && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}
