@@ -154,3 +154,27 @@ for(const el of [$("joystick"),$("actions"),$("camera")]){
   const savePosition=()=>{if(editHUD){localStorage.setItem("snakeWorldHud_"+el.id,JSON.stringify({left:el.style.left||el.offsetLeft+"px",top:el.style.top||el.offsetTop+"px"}))}};
   el.addEventListener("pointerup",savePosition);
 }
+
+
+// Hindi voice guide and automatic day/night ambience
+let hindiVoiceOn=localStorage.getItem("snakeWorldVoice")!=="off";
+function speakHindi(line){
+  if(!hindiVoiceOn||!("speechSynthesis" in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(line);u.lang="hi-IN";u.rate=.94;u.pitch=1.02;speechSynthesis.speak(u)}catch(e){}
+}
+function updateVoiceButton(){$("voiceBtn").textContent=hindiVoiceOn?"🗣 HINDI VOICE ON":"🗣 HINDI VOICE OFF"}
+$("voiceBtn").onclick=()=>{hindiVoiceOn=!hindiVoiceOn;localStorage.setItem("snakeWorldVoice",hindiVoiceOn?"on":"off");updateVoiceButton();if(hindiVoiceOn)speakHindi("नमस्ते खिलाड़ी, स्नेक वर्ल्ड में आपका स्वागत है। मिशन पूरा करके अपना गाँव विकसित करें।");else if("speechSynthesis" in window)speechSynthesis.cancel()};
+updateVoiceButton();
+$("collect").addEventListener("click",()=>speakHindi("शाबाश! सेब इकट्ठा करें और कॉइन कमाएँ।"));
+$("catch").addEventListener("click",()=>speakHindi("चूहे को पकड़ने के लिए उसके पास जाएँ।"));
+$("build").addEventListener("click",()=>speakHindi("गाँव बनाने के लिए अपनी पसंद की इमारत चुनें।"));
+$("villageBtn").addEventListener("click",()=>speakHindi("यह आपका गाँव है। कॉइन और लेवल के अनुसार इमारतें बनाएँ।"));
+let worldClock=0;
+setInterval(()=>{
+  worldClock=(worldClock+.003)%1;
+  const daylight=.25+.75*(.5+.5*Math.sin(worldClock*Math.PI*2-Math.PI/2));
+  sun.intensity=.35+2.25*daylight;
+  scene.background.setRGB(.035+.35*daylight,.07+.42*daylight,.10+.48*daylight);
+  scene.fog.color.copy(scene.background);
+  sun.color.setRGB(1,.72+.25*daylight,.52+.42*daylight);
+},1000);
