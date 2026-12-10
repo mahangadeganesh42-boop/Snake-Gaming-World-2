@@ -62,3 +62,76 @@ const vForward=new THREE.Vector3(),vRight=new THREE.Vector3(),wish=new THREE.Vec
 function drawMap(){const c=$("minimap"),x=c.getContext("2d");x.clearRect(0,0,128,128);x.fillStyle="#315b35";x.fillRect(0,0,128,128);x.fillStyle="#268aa3";x.fillRect(89,0,9,128);x.fillStyle="#bca47b";x.fillRect(25,0,5,128);x.fillStyle="#ffcf55";x.beginPath();x.arc(64+player.position.x*.7,64+player.position.z*.7,4,0,Math.PI*2);x.fill();if(houseBuilt){x.fillStyle="#e8e1c7";x.fillRect(55,55,8,8)}}
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.userData.limbs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(walkTime+(i%2)*Math.PI)*.7:0});if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
+
+
+// SNAKE WORLD: staged village-development progression (persistent across sessions).
+const villageStages = {
+  2:{name:"घर",id:"house",cost:100,apples:5,mice:2},
+  3:{name:"खेती का खेत",id:"farm",cost:150,apples:6,mice:2},
+  4:{name:"पानी का कुआँ",id:"well",cost:175,apples:6,mice:2},
+  5:{name:"गाँव की सड़क",id:"road",cost:200,apples:7,mice:2},
+  6:{name:"नदी का पुल",id:"bridge",cost:250,apples:7,mice:3},
+  7:{name:"गाँव की दुकान",id:"shop",cost:300,apples:8,mice:3},
+  8:{name:"स्कूल",id:"school",cost:400,apples:8,mice:3},
+  9:{name:"अस्पताल",id:"hospital",cost:500,apples:9,mice:3},
+  10:{name:"पार्क",id:"park",cost:350,apples:9,mice:3},
+  11:{name:"बिजली घर",id:"power",cost:600,apples:10,mice:4}
+};
+let villageBuilt=JSON.parse(localStorage.getItem("snakeWorldVillage")||"[]");
+function saveVillage(){localStorage.setItem("snakeWorldVillage",JSON.stringify(villageBuilt))}
+function makeVillageBuilding(id){
+ const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x916039}),roofMat=new THREE.MeshStandardMaterial({color:0x8b4932}),green=new THREE.MeshStandardMaterial({color:0x427b3d}),stone=new THREE.MeshStandardMaterial({color:0x898b82}),blue=new THREE.MeshStandardMaterial({color:0x438baf});
+ const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);g.add(m);return m};
+ if(id==="house"||id==="shop"||id==="school"||id==="hospital"){box(id==="hospital"?8:6,3.2,5,wood,0,1.7,0);const r=new THREE.Mesh(new THREE.ConeGeometry(4.8,2.2,4),roofMat);r.position.y=4.4;r.rotation.y=Math.PI/4;g.add(r);box(1.1,2,.15,stone,0,1.1,2.58);if(id==="school")for(let i=-1;i<=1;i++)box(.65,.7,.12,blue,i*1.5,2.2,2.57);if(id==="hospital")box(1.2,1.2,.15,blue,0,2.4,2.59)}
+ if(id==="farm"){box(9,.12,8,green,0,.08,0);for(let i=-3;i<=3;i+=1.5)box(.12,.2,7,wood,i,.2,0);for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)box(.45,.5,.45,green,i,.48,j)}
+ if(id==="well"){const ring=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,.8,12,1,true),stone);ring.position.y=.45;g.add(ring);box(.15,2,.15,wood,-1,1.3,0);box(.15,2,.15,wood,1,1.3,0);box(2.3,.16,.18,wood,0,2.25,0)}
+ if(id==="road"){const road=new THREE.Mesh(new THREE.BoxGeometry(14,.12,3),new THREE.MeshStandardMaterial({color:0x9a8c70}));road.position.y=.05;g.add(road);for(let x=-5;x<=5;x+=2)box(.8,.025,.12,stone,x,.13,0)}
+ if(id==="bridge"){box(14,.45,5,wood,0,.55,0);for(let x=-6;x<=6;x+=3){box(.22,1.2,.22,stone,x,1,2.2);box(.22,1.2,.22,stone,x,1,-2.2)}}
+ if(id==="park"){const lawn=new THREE.Mesh(new THREE.CylinderGeometry(5,.0,.15,20),green);lawn.position.y=.08;g.add(lawn);for(let i=0;i<4;i++){const t=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,1.4,8),wood);t.position.set(Math.cos(i*Math.PI/2)*2,.8,Math.sin(i*Math.PI/2)*2);g.add(t)}}
+ if(id==="power"){box(1.4,5,.25,stone,0,2.5,0);box(5,.18,.18,wood,0,4.5,0);for(let x=-2;x<=2;x+=2)box(.12,.5,.12,wood,x,4.2,0)}
+ g.position.set(-18+(villageBuilt.length%4)*7,0,-18-Math.floor(villageBuilt.length/4)*8);scene.add(g);return g;
+}
+const villageMeshes=[];villageBuilt.forEach(id=>{if(id==="house"){if(!houseBuilt){houseBuilt=true;buildHouse()}}else villageMeshes.push(makeVillageBuilding(id))});
+function stage(){return villageStages[level]||null}
+function stageReady(){const s=stage();return collectedThisLevel>=(s?s.apples:10)&&caughtThisLevel>=(s?s.mice:3)&&(!s||villageBuilt.includes(s.id))}
+function ui(){
+ const s=stage(),needA=s?s.apples:10,needM=s?s.mice:3;
+ $("level").textContent=level;$("coins").textContent=coins;$("apples").textContent=collectedThisLevel+"/"+needA;$("health").textContent=health;
+ $("missionTitle").textContent="LEVEL "+level+" • "+(s?s.name+" का निर्माण":"जंगल की खोज");
+ $("missionText").textContent=needA+" सेब ("+collectedThisLevel+"/"+needA+"), "+needM+" चूहे ("+caughtThisLevel+"/"+needM+")"+(s?" और "+s.name+" बनाओ।":" और जंगल खोजो।");
+ $("progress").style.width=Math.min(100,((Math.min(collectedThisLevel,needA)/needA)+(Math.min(caughtThisLevel,needM)/needM)+(s&&villageBuilt.includes(s.id)?1:(!s?1:0)))*100/(s?3:2))+"%";
+}
+function completeLevel(){
+ const reward=level*25;coins+=reward;level++;collectedThisLevel=0;caughtThisLevel=0;save();ui();toast("LEVEL "+(level-1)+" पूरा! +"+reward+" कॉइन");
+}
+function nearbyApple(){
+ let best=-1,d=3.2;applePositions.forEach((p,i)=>{const n=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(n<d){d=n;best=i}});
+ if(best<0){toast("सेब के पास जाओ");return}
+ const p=applePositions.splice(best,1)[0];scene.remove(p.mesh);appleMeshes.splice(best,1);apples++;collectedThisLevel++;
+ if(apples%10===0){coins+=25;toast("10 सेब पूरे! +25 कॉइन")}else toast("सेब मिला!");
+ addApple((Math.random()-.5)*42,(Math.random()-.5)*42);save();ui();if(stageReady())completeLevel();
+}
+function catchMouse(){
+ let best=-1,d=3.8;mice.forEach((m,i)=>{const n=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(n<d){d=n;best=i}});
+ if(best<0){toast("चूहे के पास जाओ");return}
+ scene.remove(mice[best].mesh);mice.splice(best,1);miceCaught++;caughtThisLevel++;coins+=5;addMouse((Math.random()-.5)*46,(Math.random()-.5)*46);save();ui();toast("चूहा पकड़ा! +5 कॉइन");if(stageReady())completeLevel();
+}
+function build(){
+ const s=stage();if(!s){toast("अभी सभी शुरुआती गाँव मिशन पूरे हैं!");return}
+ if(villageBuilt.includes(s.id)){toast(s.name+" पहले से बन चुका है");return}
+ if(collectedThisLevel<s.apples||caughtThisLevel<s.mice){toast("पहले इस Level के सेब और चूहे वाले मिशन पूरे करो");return}
+ if(coins<s.cost){toast(s.name+" के लिए "+s.cost+" कॉइन चाहिए");return}
+ coins-=s.cost;villageBuilt.push(s.id);saveVillage();if(s.id==="house"){houseBuilt=true;buildHouse();localStorage.setItem("snakeWorldHouse","true")}else villageMeshes.push(makeVillageBuilding(s.id));
+ save();ui();toast(s.name+" बन गया!");if(stageReady())completeLevel();
+}
+function villagePanel(){
+ const s=stage();let html='<p>गाँव को एक-एक Level करके विकसित करो। हर निर्माण के लिए मिशन और कॉइन पूरे करने होंगे।</p>';
+ if(s){html+='<div class="item"><span>'+s.name+' • Level '+level+'</span><b>'+s.cost+' 🪙</b></div><p>मिशन: '+s.apples+' सेब और '+s.mice+' चूहे। निर्माण के बाद अगला Level खुलेगा।</p>'+(collectedThisLevel>=s.apples&&caughtThisLevel>=s.mice?'<button id="buildNow">BUILD '+s.name+'</button>':'<p>पहले मिशन पूरे करें।</p>')}
+ else html+='<p>मुख्य गाँव विकास के सभी शुरुआती निर्माण पूरे हो गए हैं। आगे नए क्षेत्र और सुविधाएँ जोड़ी जाएँगी।</p>';
+ html+='<h3>बने हुए निर्माण</h3>'+ (villageBuilt.length?villageBuilt.map(x=>'<div class="item"><span>'+x.toUpperCase()+'</span><b>DONE</b></div>').join(""):'<p>अभी कोई निर्माण नहीं।</p>');
+ panel("🏘 VILLAGE DEVELOPMENT",html);const b=$("panelBody").querySelector("#buildNow");if(b)b.onclick=()=>{$("panel").style.display="none";build()};
+}
+$("build").onclick=build;
+$("mapBtn").onclick=()=>{$("minimap").style.display=$("minimap").style.display==="block"?"none":"block"};
+const villageButton=document.createElement("button");villageButton.id="villageBtn";villageButton.textContent="🏘 VILLAGE";$("world").parentElement.querySelector(".menu").appendChild(villageButton);villageButton.onclick=villagePanel;
+const oldMissionButton=$("missionBtn");oldMissionButton.onclick=()=>{const s=stage();panel("📋 MISSIONS",'<p>Level '+level+' के मिशन:</p><div class="item"><span>🍎 सेब</span><b>'+collectedThisLevel+'/'+(s?s.apples:10)+'</b></div><div class="item"><span>🐁 चूहे</span><b>'+caughtThisLevel+'/'+(s?s.mice:3)+'</b></div>'+(s?'<div class="item"><span>🏗 '+s.name+'</span><b>'+(villageBuilt.includes(s.id)?"DONE":s.cost+" 🪙")+'</b></div>':'')+'<p>Level पूरा करने पर '+(level*25)+' बोनस कॉइन मिलेंगे। अगला Level अपने आप तभी खुलेगा जब सभी मिशन पूरे होंगे।</p>')};
