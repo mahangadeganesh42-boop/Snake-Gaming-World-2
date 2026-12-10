@@ -611,39 +611,57 @@ function drawLandscape(w,h){
  const rocky=/Rocky|Road|Maze|Escape/i.test(name)||[4,19,24,37,44].includes(level);
  const river=/River|Water|Ocean|Sea/i.test(name)||[5,31,32,33,34,35].includes(level);
  const night=/Night|Shadow|Dark/i.test(name);
- const base=ctx.createLinearGradient(0,0,0,h);
- base.addColorStop(0,night?"#102238":"#174d32");base.addColorStop(1,night?"#07131f":"#28623b");
- ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
- // layered distant forest and hills
- for(let i=0;i<9;i++){
-  const x=i*w/8;
-  ctx.fillStyle=night?"#172b36":(i%2?"#1c5b39":"#246b3d");
-  ctx.beginPath();ctx.arc(x,h*.12,w*.16,Math.PI,Math.PI*2);ctx.fill();
+ const sky=ctx.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,night?"#071426":"#64c9ed");sky.addColorStop(.48,night?"#203e55":"#d1edc0");sky.addColorStop(1,night?"#122c25":"#315c32");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ // Sun / moon glow
+ const glow=ctx.createRadialGradient(w*.78,h*.16,2,w*.78,h*.16,w*.19);
+ glow.addColorStop(0,night?"#d9edff88":"#fff5b9cc");glow.addColorStop(1,"#ffffff00");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle=night?"#e8f4ff":"#fff0a8";ctx.beginPath();ctx.arc(w*.78,h*.16,Math.max(9,cell*.72),0,Math.PI*2);ctx.fill();
+ // distant mountain ridges
+ for(let layer=0;layer<3;layer++){
+  const y=h*(.31+layer*.105);
+  ctx.fillStyle=night?["#263d51","#23453e","#1c3c30"][layer]:["#789b9b","#527f62","#356b43"][layer];
+  ctx.beginPath();ctx.moveTo(0,h);
+  for(let x=0;x<=w+1;x+=w/8){const peak=y+Math.sin(x/w*17+layer*2)*h*.055;ctx.lineTo(x,peak);ctx.lineTo(x+w/16,peak-h*(.12-layer*.02));}
+  ctx.lineTo(w,h);ctx.closePath();ctx.fill();
  }
- // forest edge trees, trunks and layered leafy crowns
- for(let side=0;side<2;side++)for(let i=0;i<7;i++){
-  const x=side===0?i*w/7:w-i*w/7;
-  const y=(i%2? h*.08:h*.82);
-  ctx.fillStyle="#573b25";ctx.fillRect(x-3,y,7,h*.18);
-  for(let k=0;k<4;k++){ctx.fillStyle=["#17472d","#23643b","#2d7944"][k%3];ctx.beginPath();ctx.arc(x+(k-1.5)*7,y-k*5,cell*.78,0,Math.PI*2);ctx.fill();}
+ // layered tree line with trunks and pointed conifer crowns
+ for(let layer=0;layer<2;layer++)for(let i=0;i<Math.ceil(w/Math.max(24,cell*1.8));i++){
+  const x=i*Math.max(24,cell*1.8)+(layer?cell*.7:0),baseY=h*(.58+layer*.19),height=h*(.15+(i%4)*.025);
+  ctx.fillStyle=layer?"#183e2b":"#28583a";ctx.fillRect(x-2,baseY-height*.15,4,height*.5);
+  ctx.fillStyle=layer?"#17472d":"#286b3c";
+  for(let k=0;k<3;k++){const yy=baseY-height+k*height*.25;ctx.beginPath();ctx.moveTo(x,yy-height*.32);ctx.lineTo(x-height*.24,yy+height*.18);ctx.lineTo(x+height*.24,yy+height*.18);ctx.closePath();ctx.fill();}
  }
- // ground texture
- for(let i=0;i<100;i++){const x=(i*73)%w,y=(i*137)%h;ctx.fillStyle=i%2?"#b5d78a22":"#e5f5b51c";ctx.fillRect(x,y,2,2);}
+ // forest floor with grass flecks and stones
+ const ground=ctx.createLinearGradient(0,h*.62,0,h);ground.addColorStop(0,"#477d3d");ground.addColorStop(1,"#173b29");ctx.fillStyle=ground;ctx.fillRect(0,h*.62,w,h*.38);
+ for(let i=0;i<180;i++){const x=(i*83)%w,y=h*.62+(i*47)%(h*.38);ctx.strokeStyle=i%3?"#b9d88b66":"#d9e9b755";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-2,y-4-(i%5));ctx.stroke();}
  if(rocky){
-  ctx.fillStyle="#555b60";ctx.beginPath();ctx.moveTo(w*.08,0);ctx.lineTo(w*.82,0);ctx.lineTo(w*.72,h);ctx.lineTo(w*.02,h);ctx.closePath();ctx.fill();
-  ctx.fillStyle="#777d80";ctx.beginPath();ctx.moveTo(w*.18,0);ctx.lineTo(w*.73,0);ctx.lineTo(w*.62,h);ctx.lineTo(w*.13,h);ctx.closePath();ctx.fill();
-  ctx.strokeStyle="#e8d59a";ctx.lineWidth=3;ctx.setLineDash([16,13]);ctx.beginPath();ctx.moveTo(w*.45,0);ctx.lineTo(w*.37,h);ctx.stroke();ctx.setLineDash([]);
-  for(let i=0;i<35;i++){const x=(i*47)%w,y=(i*89)%h;ctx.fillStyle=i%2?"#aeb2ad":"#343a3d";ctx.beginPath();ctx.ellipse(x,y,cell*.25,cell*.13,i,0,Math.PI*2);ctx.fill();}
+  // winding gravel road with shoulders, asphalt and broken lane markings
+  ctx.lineCap="round";ctx.beginPath();ctx.moveTo(w*.66,-h*.1);ctx.bezierCurveTo(w*.28,h*.25,w*.83,h*.58,w*.38,h*1.1);ctx.strokeStyle="#b7a27b";ctx.lineWidth=Math.max(42,cell*4.8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(w*.66,-h*.1);ctx.bezierCurveTo(w*.28,h*.25,w*.83,h*.58,w*.38,h*1.1);ctx.strokeStyle="#454d50";ctx.lineWidth=Math.max(34,cell*4);ctx.stroke();
+  ctx.setLineDash([cell*.7,cell*.65]);ctx.beginPath();ctx.moveTo(w*.66,-h*.1);ctx.bezierCurveTo(w*.28,h*.25,w*.83,h*.58,w*.38,h*1.1);ctx.strokeStyle="#f6e7ad";ctx.lineWidth=2.5;ctx.stroke();ctx.setLineDash([]);
+  for(let i=0;i<45;i++){const x=(i*59)%w,y=(i*97)%h;ctx.fillStyle=i%2?"#aaa99b":"#303b39";ctx.beginPath();ctx.ellipse(x,y,cell*.3,cell*.16,i*.7,0,Math.PI*2);ctx.fill();}
  }else if(river){
-  ctx.strokeStyle="#b5e8ed";ctx.lineWidth=cell*2.5;ctx.globalAlpha=.55;ctx.beginPath();ctx.moveTo(0,h*.68);ctx.bezierCurveTo(w*.3,h*.4,w*.55,h*.95,w,h*.48);ctx.stroke();
-  const rg=ctx.createLinearGradient(0,h*.35,w,h*.85);rg.addColorStop(0,"#45c9e8");rg.addColorStop(.5,"#087cae");rg.addColorStop(1,"#42c6df");
-  ctx.globalAlpha=1;ctx.strokeStyle=rg;ctx.lineWidth=cell*1.8;ctx.beginPath();ctx.moveTo(0,h*.68);ctx.bezierCurveTo(w*.3,h*.4,w*.55,h*.95,w,h*.48);ctx.stroke();
-  ctx.strokeStyle="#d9fbff99";ctx.lineWidth=2;for(let i=0;i<10;i++){const x=(i*67)%w,y=h*(.48+(i%4)*.09);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+cell*1.2,y-3);ctx.stroke();}
+  // layered river banks, deep water, current and highlights
+  const path=()=>{ctx.beginPath();ctx.moveTo(-w*.1,h*.72);ctx.bezierCurveTo(w*.22,h*.42,w*.38,h*.94,w*.58,h*.68);ctx.bezierCurveTo(w*.78,h*.4,w*.82,h*.28,w*1.1,h*.48);};
+  path();ctx.strokeStyle="#c5b88a";ctx.lineWidth=Math.max(52,cell*5.6);ctx.stroke();
+  const water=ctx.createLinearGradient(0,h*.3,w,h);water.addColorStop(0,"#65d9ed");water.addColorStop(.45,"#087eae");water.addColorStop(1,"#06466f");
+  path();ctx.strokeStyle=water;ctx.lineWidth=Math.max(40,cell*4.5);ctx.stroke();
+  for(let i=0;i<36;i++){const x=(i*71)%w,y=h*(.38+(i%7)*.075);ctx.strokeStyle=i%2?"#c8f8ff99":"#65dff088";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+cell,y-4,x+cell*2,y);ctx.stroke();}
+  // riverbank reeds
+  for(let i=0;i<30;i++){const x=(i*97)%w,y=h*(.4+(i%5)*.11);ctx.strokeStyle="#b7d77b";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+8);ctx.lineTo(x-3,y-5);ctx.moveTo(x,y+8);ctx.lineTo(x+4,y-7);ctx.stroke();}
  }else{
-  // jungle trail and shrubs
-  ctx.strokeStyle="#9c8150";ctx.lineWidth=cell*1.15;ctx.globalAlpha=.65;ctx.beginPath();ctx.moveTo(w*.05,h*.92);ctx.bezierCurveTo(w*.28,h*.72,w*.65,h*.34,w*.95,h*.08);ctx.stroke();ctx.globalAlpha=1;
-  for(let i=0;i<22;i++){const x=(i*53)%w,y=(i*97)%h;ctx.fillStyle=i%2?"#3f8b49":"#6b9c43";ctx.beginPath();ctx.arc(x,y,cell*.4,0,Math.PI*2);ctx.fill();}
+  // natural dirt trail winding through the forest
+  ctx.beginPath();ctx.moveTo(w*.12,h*1.08);ctx.bezierCurveTo(w*.2,h*.82,w*.68,h*.78,w*.51,h*.55);ctx.bezierCurveTo(w*.38,h*.35,w*.78,h*.28,w*.92,h*.04);
+  ctx.strokeStyle="#9a8558";ctx.lineWidth=Math.max(40,cell*4.2);ctx.stroke();
+  ctx.strokeStyle="#c5a96b";ctx.lineWidth=Math.max(31,cell*3.4);ctx.stroke();
+  ctx.strokeStyle="#e0c98b88";ctx.lineWidth=2;ctx.setLineDash([cell*.5,cell*.55]);ctx.stroke();ctx.setLineDash([]);
+  for(let i=0;i<36;i++){const x=(i*67)%w,y=(i*113)%h;ctx.fillStyle=i%2?"#3d8c49":"#75a94c";ctx.beginPath();ctx.arc(x,y,cell*(.35+(i%3)*.12),0,Math.PI*2);ctx.fill();}
  }
+ // foreground leaves frame the playable world
+ for(let side=0;side<2;side++)for(let i=0;i<14;i++){const x=side? w-i*cell*.72:i*cell*.72,y=(i%4)*cell*.55;ctx.fillStyle=i%2?"#123d29":"#205b35";ctx.beginPath();ctx.ellipse(x,y,cell*.55,cell*.24,side?-.5:.5,0,Math.PI*2);ctx.fill();}
 }
 
 function draw(){
