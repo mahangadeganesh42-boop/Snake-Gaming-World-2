@@ -113,6 +113,33 @@ header p{font-size:9px;margin:2px}
 .overlay{z-index:5;background:#06101edb}
 @media(min-width:700px){.stats{max-width:700px;left:50%;transform:translateX(-50%)}.mission{max-width:700px;left:50%;right:auto;width:calc(100% - 16px);transform:translateX(-50%)}}
 @media(max-height:520px){header{display:none}.stats{top:5px}.mission{top:51px}.controls{bottom:8px}.actions{bottom:8px}.settings{bottom:55px}}
+
+/* Clear gameplay view: keep the playfield unobstructed */
+header{display:none!important}
+.stats{
+ position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 8px);
+ left:8px;right:auto;width:min(246px,72vw);
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+ margin:0;pointer-events:none;
+}
+.stat{padding:4px 3px;background:#07192399;border:1px solid #b8eee044;
+ border-radius:7px;backdrop-filter:blur(3px);text-align:center}
+.stat small{font-size:8px;letter-spacing:.5px}
+.stat strong{font-size:14px}
+.stat:nth-child(n+4){display:none}
+.mission{display:none!important}
+.controls{left:8px;bottom:10px}
+.dpad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(2,36px);gap:3px}
+.dpad button{font-size:18px;background:#092638aa;border:1px solid #b8eee055}
+.actions{left:auto;right:7px;bottom:10px;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.actions button{font-size:9px;padding:8px 10px;margin:0;background:#092638c9;border:1px solid #b8eee055}
+.overlay{z-index:5}
+@media(max-height:520px){
+ .stats{top:5px;left:6px}
+ .controls{bottom:6px}
+ .actions{bottom:6px}
+}
+
 </style>
  <link rel="stylesheet" href="css/style.css">
 </head>
@@ -704,19 +731,48 @@ function drawLandscape(w,h){
  const water=ctx.createLinearGradient(w*.55,0,w,h);
  water.addColorStop(0,"#83c4c5");water.addColorStop(.28,"#328b9e");water.addColorStop(.65,"#12627f");water.addColorStop(1,"#073e60");
  river();ctx.strokeStyle=water;ctx.lineWidth=Math.max(45,cell*4.6);ctx.stroke();
- // Animated current: glints travel downstream along the winding river
- for(let i=0;i<58;i++){
-  const p=(i/58+t*.055)%1;
-  const x=w*(.78-.13*Math.sin(p*8.2)+.015*Math.sin(p*19));
-  const y=h*(p*1.12-.05);
-  const len=cell*(.35+(i%4)*.22);
-  ctx.strokeStyle=i%3===0?"#e0ffffaa":"#a5e9e8a0";ctx.lineWidth=1+(i%2)*.5;
-  ctx.beginPath();ctx.moveTo(x-len,y);ctx.quadraticCurveTo(x,y-2,x+len,y+1);ctx.stroke();
+ // Natural animated river current following the actual winding channel
+ const riverPoint=(p)=>{
+  let x,y;
+  if(p<.5){
+   const q=p*2;
+   const a=[.78,-.08],b=[.57,.18],c=[.96,.34],d=[.70,.52];
+   const u=1-q;
+   x=u*u*u*a[0]+3*u*u*q*b[0]+3*u*q*q*c[0]+q*q*q*d[0];
+   y=u*u*u*a[1]+3*u*u*q*b[1]+3*u*q*q*c[1]+q*q*q*d[1];
+  }else{
+   const q=(p-.5)*2;
+   const a=[.70,.52],b=[.49,.68],c=[.93,.82],d=[.67,1.08];
+   const u=1-q;
+   x=u*u*u*a[0]+3*u*u*q*b[0]+3*u*q*q*c[0]+q*q*q*d[0];
+   y=u*u*u*a[1]+3*u*u*q*b[1]+3*u*q*q*c[1]+q*q*q*d[1];
+  }
+  return {x:x*w,y:y*h};
+ };
+ // Fine broken highlights and darker troughs create moving water texture
+ for(let i=0;i<115;i++){
+  const p=(i/115+t*.035)%1;
+  const pt=riverPoint(p);
+  const ahead=riverPoint(Math.min(.999,p+.003));
+  const angle=Math.atan2(ahead.y-pt.y,ahead.x-pt.x);
+  const len=cell*(.22+(i%6)*.17);
+  const offset=Math.sin(i*12.73+t*1.7)*cell*1.35;
+  const x=pt.x+Math.cos(angle+Math.PI/2)*offset;
+  const y=pt.y+Math.sin(angle+Math.PI/2)*offset;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+  ctx.strokeStyle=i%5===0?"#eaffff99":i%3===0?"#b8f2f277":"#073e6055";
+  ctx.lineWidth=i%4===0?1.6:1;
+  ctx.beginPath();ctx.moveTo(-len,0);
+  ctx.quadraticCurveTo(0,Math.sin(t*2+i)*1.3,len,0);ctx.stroke();
+  ctx.restore();
  }
- // Whitewater near rocks and riverbank highlights
- for(let i=0;i<20;i++){
-  const x=w*(.63+(i%5)*.055),y=h*(.22+(i%9)*.075);
-  ctx.fillStyle="#e2ffff55";ctx.beginPath();ctx.ellipse(x,y,cell*.38,cell*.09,-.2,0,Math.PI*2);ctx.fill();
+ // Small eddies and foam gather near the banks
+ for(let i=0;i<24;i++){
+  const p=(i/24+t*.012)%1,pt=riverPoint(p);
+  const side=i%2?1:-1,offset=cell*(1.65+(i%4)*.25);
+  const x=pt.x+side*offset,y=pt.y+Math.sin(t*2+i)*cell*.25;
+  ctx.strokeStyle="#eaffff55";ctx.lineWidth=1;
+  ctx.beginPath();ctx.ellipse(x,y,cell*.32,cell*.09,Math.sin(t+i)*.12,0,Math.PI*1.7);ctx.stroke();
  }
  ctx.restore();
  // Reeds, bushes and rocks along both banks
@@ -825,9 +881,6 @@ function draw(){
  }
  ctx.restore();
 
- ctx.fillStyle="white";
- ctx.font="bold 13px Arial";
- ctx.fillText("LEVEL "+level,8,17);
 }
 
 function gameLoop(){
