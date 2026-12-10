@@ -395,6 +395,8 @@ function updateUI(){
 
 function showMessage(title,message,button,action){
  running=false;
+ clearInterval(timer);
+ timer=null;
  clearTimeout(timer);
  if(frameHandle!==null){cancelAnimationFrame(frameHandle);frameHandle=null;}
  $("overlayTitle").textContent=title;
@@ -410,16 +412,20 @@ function enterGameFullscreen(){
  }catch(e){}
 }
 function startGame(){
- enterGameFullscreen();audioReady();musicStart();
+ enterGameFullscreen();audioReady();
  if(gameEnded){
   level=1;gameEnded=false;resetGame();
  }
  running=true;paused=false;
  $("overlay").style.display="none";
  $("pauseButton").textContent="Ⅱ PAUSE";
- clearTimeout(timer);
+ clearInterval(timer);
  if(frameHandle!==null)cancelAnimationFrame(frameHandle);
  lastTime=performance.now();
+ const base=speed==="slow"?190:speed==="fast"?95:145;
+ const interval=Math.max(65,base-(level-1)*1.3);
+ timer=setInterval(()=>{if(running&&!paused)tick();},interval);
+ musicStart();
  frameHandle=requestAnimationFrame(gameLoop);
 }
 
@@ -434,7 +440,7 @@ function pauseGame(){
 }
 
 function gameOver(){
- running=false;paused=false;musicStop();soundEffect("over");speakHindi("गेम ओवर। फिर से कोशिश करें।");
+ running=false;paused=false;clearInterval(timer);timer=null;musicStop();soundEffect("over");speakHindi("गेम ओवर। फिर से कोशिश करें।");
  showMessage(
   "GAME OVER",
   "Score: "+score+"\nLevel: "+level+"\nCoins: "+coins,
@@ -448,7 +454,7 @@ function gameOver(){
 }
 
 function finishLevel(){
- running=false;musicStop();soundEffect("win");speakHindi("बहुत खूब! लेवल पूरा हुआ।");
+ running=false;clearInterval(timer);timer=null;musicStop();soundEffect("win");speakHindi("बहुत खूब! लेवल पूरा हुआ।");
  const reward=level*20;
  coins+=reward;
  localStorage.setItem("sgw2coins",coins);
@@ -903,19 +909,10 @@ function draw(){
 
 }
 
-function gameLoop(now){
+function gameLoop(){
  if(!running){frameHandle=null;return;}
-
- const base=speed==="slow"?190:speed==="fast"?95:145;
- const interval=Math.max(65,base-(level-1)*1.3);
-
- if(now-lastTime>=interval){
-  lastTime=now;
-  tick();
- }
-
  draw();
- // Keep gameplay on the browser's animation clock so movement and 3D rendering stay in sync.
+ // Rendering uses animation frames; snake movement uses its own reliable game timer.
  if(running)frameHandle=requestAnimationFrame(gameLoop);
  else frameHandle=null;
 }
@@ -982,7 +979,9 @@ $("saveSettings").onclick=()=>{
  speed=$("speedSelect").value;
  musicOn=$("musicToggle").checked;voiceOn=$("voiceToggle").checked;volumeLevel=Number($("volumeControl").value)/100;
  localStorage.setItem("sgw2music",musicOn);localStorage.setItem("sgw2voice",voiceOn);localStorage.setItem("sgw2volume",volumeLevel);
- musicStop();if(running&&musicOn)musicStart();$("settings").hidden=true;
+ musicStop();if(running&&musicOn)musicStart();
+ if(running){clearInterval(timer);const base=speed==="slow"?190:speed==="fast"?95:145;timer=setInterval(()=>{if(running&&!paused)tick();},Math.max(65,base-(level-1)*1.3));}
+ $("settings").hidden=true;
 };
 
 window.addEventListener("resize",resize);
