@@ -247,7 +247,7 @@ let level=1;
 let coins=Number(localStorage.getItem("sgw2coins")||0);
 let best=Number(localStorage.getItem("sgw2best")||0);
 let running=false,paused=false,gameEnded=false;
-let timer=null,lastTime=0;
+let timer=null,frameHandle=null,lastTime=0;
 let speed="normal";
 let touchStart=null;
 
@@ -396,6 +396,7 @@ function updateUI(){
 function showMessage(title,message,button,action){
  running=false;
  clearTimeout(timer);
+ if(frameHandle!==null){cancelAnimationFrame(frameHandle);frameHandle=null;}
  $("overlayTitle").textContent=title;
  $("overlayText").textContent=message;
  $("mainButton").textContent=button;
@@ -417,8 +418,9 @@ function startGame(){
  $("overlay").style.display="none";
  $("pauseButton").textContent="Ⅱ PAUSE";
  clearTimeout(timer);
+ if(frameHandle!==null)cancelAnimationFrame(frameHandle);
  lastTime=performance.now();
- timer=setTimeout(gameLoop,0);
+ frameHandle=requestAnimationFrame(gameLoop);
 }
 
 function pauseGame(){
@@ -901,10 +903,9 @@ function draw(){
 
 }
 
-function gameLoop(){
- if(!running)return;
+function gameLoop(now){
+ if(!running){frameHandle=null;return;}
 
- const now=performance.now();
  const base=speed==="slow"?190:speed==="fast"?95:145;
  const interval=Math.max(65,base-(level-1)*1.3);
 
@@ -914,7 +915,9 @@ function gameLoop(){
  }
 
  draw();
- if(running)timer=setTimeout(gameLoop,16);
+ // Keep gameplay on the browser's animation clock so movement and 3D rendering stay in sync.
+ if(running)frameHandle=requestAnimationFrame(gameLoop);
+ else frameHandle=null;
 }
 
 // Expose read-only game state to the Three.js renderer; gameplay logic remains here.
