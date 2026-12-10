@@ -157,3 +157,10 @@ const originalCompleteSound=completeLevel;completeLevel=function(){originalCompl
 $("jump").addEventListener("click",()=>gameSound("jump"));
 
 $("collect").onclick=nearbyApple;$("catch").onclick=catchMouse;$("build").onclick=build;
+
+
+// Persist custom mobile HUD placement so the player's layout survives app restarts.
+const hudElements={joystick:$("joystick"),actions:$("actions"),camera:$("camera")};
+try{const savedHUD=JSON.parse(localStorage.getItem("snakeWorldHUD")||"{}");for(const [key,el] of Object.entries(hudElements)){const p=savedHUD[key];if(p&&Number.isFinite(p.left)&&Number.isFinite(p.top)){el.style.left=p.left+"px";el.style.top=p.top+"px";el.style.right="auto";el.style.bottom="auto"}}}catch(e){}
+function saveHUDLayout(){const layout={};for(const [key,el] of Object.entries(hudElements)){layout[key]={left:el.offsetLeft,top:el.offsetTop}}localStorage.setItem("snakeWorldHUD",JSON.stringify(layout))}
+Object.values(hudElements).forEach(el=>{el.addEventListener("pointerup",()=>{if(editHUD)saveHUDLayout()});el.addEventListener("pointercancel",()=>{if(editHUD)saveHUDLayout()})});
