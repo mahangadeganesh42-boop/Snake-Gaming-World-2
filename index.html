@@ -155,6 +155,11 @@ body.three-active .board>canvas{display:none}
 .stats{z-index:4}
 .settings{z-index:8}
 @media(max-width:390px){.dpad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,49px)}.camera-controls button{padding:9px 8px;font-size:9px}.actions button{padding:10px 9px}}
+
+/* Keep the three primary counters centered and clear of landscape cutouts */
+.stats{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(320px,94vw)!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+.stats .stat:nth-child(-n+3){display:block!important;visibility:visible!important;opacity:1!important;}
+.stats .stat:nth-child(n+4){display:none!important;}
 </style>
  <link rel="stylesheet" href="css/style.css">
 </head>
