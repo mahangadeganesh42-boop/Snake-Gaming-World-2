@@ -1,8 +1,8 @@
 {
-  "name": "snake-gaming-world-2",
+  "name": "snake-world",
   "version": "1.0.0",
   "private": true,
-  "description": "Snake Gaming World 2 Android app",
+  "description": "Snake World 3D forest adventure Android game",
   "scripts": {
     "build:web": "vite build --base=./ --outDir www",
     "android:sync": "npm run build:web && cap sync android"
