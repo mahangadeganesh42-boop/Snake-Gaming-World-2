@@ -140,6 +140,21 @@ header{display:none!important}
  .actions{bottom:6px}
 }
 
+
+/* 3D third-person controls and larger mobile buttons */
+.three-world{position:fixed;inset:0;width:100vw;height:100dvh;z-index:1;display:block}
+body.three-active .board>canvas{display:none}
+.overlay{position:fixed!important;inset:0!important;z-index:7!important;background:#06101ebd}
+.controls{z-index:5;bottom:12px;left:10px}
+.dpad{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px);gap:4px}
+.dpad button{font-size:25px;border-radius:13px;min-height:50px;touch-action:manipulation}
+.actions{z-index:5;bottom:12px;right:10px}
+.actions button{font-size:11px;padding:11px 12px;min-height:42px}
+.camera-controls{position:fixed;z-index:5;top:calc(env(safe-area-inset-top,0px) + 10px);right:9px;display:flex;gap:4px;align-items:center}
+.camera-controls button{margin:0;padding:10px 11px;min-height:43px;font-size:10px;background:#092638d9;color:#fff;border:1px solid #b8eee077;border-radius:10px;touch-action:manipulation}
+.stats{z-index:4}
+.settings{z-index:8}
+@media(max-width:390px){.dpad{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,49px)}.camera-controls button{padding:9px 8px;font-size:9px}.actions button{padding:10px 9px}}
 </style>
  <link rel="stylesheet" href="css/style.css">
 </head>
@@ -206,7 +221,7 @@ header{display:none!important}
  </select>
  
  <div class="audio-options">
-  <label><input type="checkbox" id="musicToggle" checked> 🎵 Background Music</label>
+  <label><input type="checkbox" id="musicToggle" checked> 🎵 Cinematic Adventure Music</label>
   <label><input type="checkbox" id="voiceToggle" checked> 🔊 Hindi Voice</label>
   <label>Volume <input type="range" id="volumeControl" min="0" max="100" value="35"></label>
  </div>
@@ -899,6 +914,9 @@ function gameLoop(){
  if(running)timer=setTimeout(gameLoop,16);
 }
 
+// Expose read-only game state to the Three.js renderer; gameplay logic remains here.
+window.__SGW2__={getState:()=>({snake,foods,mice,direction,level,running,paused,cols,rows,score})};
+
 // Direction buttons
 document.querySelectorAll("[data-dir]").forEach(button=>{
  button.addEventListener("pointerdown",e=>{
@@ -974,5 +992,6 @@ showMessage(
  startGame
 );
 </script>
+<script type="module" src="./js/three-world.js"></script>
 </body>
 </html>
