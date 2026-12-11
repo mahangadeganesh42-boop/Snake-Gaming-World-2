@@ -86,7 +86,49 @@ function moveEntityWithHouseCollision(entity,dir,speed,dt){
 function moveWithHouseCollision(dir,speed,dt){moveEntityWithHouseCollision(player,dir,speed,dt)}
 function makeFallback(color=0x354d3c){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,5,9),mat(color));body.position.y=1.15;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,14,12),mat(0xb98b69));head.position.y=2;g.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.25),mat(0x282e29));pack.position.set(0,1.3,-.36);g.add(pack);return g}
 function fitModel(model){model.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(model),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());const s=2.8/Math.max(size.y,.01);model.scale.setScalar(s);model.position.set(-center.x*s,-b.min.y*s,-center.z*s);return model}
-function buildRifle(){const g=new THREE.Group();const dark=mat(0x202522,.55),metal=mat(0x555d5b,.35),wood=mat(0x5a4731);const body=new THREE.Mesh(new THREE.BoxGeometry(.16,.18,.78),dark);body.position.set(.32,1.28,-.48);g.add(body);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.72,8),metal);barrel.rotation.x=Math.PI/2;barrel.position.set(.32,1.31,-1.18);g.add(barrel);const stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.14,.35),wood);stock.position.set(.32,1.28,.05);g.add(stock);const sight=new THREE.Mesh(new THREE.BoxGeometry(.07,.08,.13),metal);sight.position.set(.32,1.4,-.55);g.add(sight);const flash=new THREE.Mesh(new THREE.SphereGeometry(.16,8,8),new THREE.MeshBasicMaterial({color:0xffd16a}));flash.position.set(.32,1.31,-1.58);flash.visible=false;g.add(flash);g.userData.flash=flash;const flashLight=new THREE.PointLight(0xffb347,0,4);flashLight.position.set(.32,1.31,-1.58);g.add(flashLight);g.userData.flashLight=flashLight;return g}
+function buildRifle(){
+ const g=new THREE.Group();
+ const dark=mat(0x202522,.55),black=mat(0x111715,.42),metal=mat(0x59615f,.28),steel=mat(0x343b39,.32),poly=mat(0x303a36,.62),wood=mat(0x514333);
+ const part=(geo,material,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ const box=(w,h,d,material,x,y,z,rx=0,ry=0,rz=0)=>part(new THREE.BoxGeometry(w,h,d),material,x,y,z,rx,ry,rz);
+ const tube=(r1,r2,len,material,x,y,z,rx=Math.PI/2)=>part(new THREE.CylinderGeometry(r1,r2,len,12),material,x,y,z,rx);
+ // Main receiver and upper receiver
+ box(.19,.2,.68,dark,.32,1.28,-.55);
+ box(.17,.075,.76,steel,.32,1.405,-.58);
+ box(.205,.12,.34,poly,.32,1.27,-.92);
+ // Handguard with cooling slots and top rail
+ box(.18,.17,.52,poly,.32,1.29,-1.02);
+ for(let side of [-1,1])for(let n=0;n<5;n++)box(.012,.035,.055,black,.32+side*.094,1.29,-.86-n*.075,0,0,side*.08);
+ box(.075,.045,.66,black,.32,1.51,-.66);
+ for(let n=0;n<9;n++)box(.018,.018,.055,metal,.32,1.54,-.37-n*.07);
+ // Barrel, gas tube and detailed muzzle brake
+ tube(.027,.027,.78,metal,.32,1.31,-1.39);
+ tube(.045,.045,.18,steel,.32,1.31,-1.83);
+ for(let n=0;n<3;n++)box(.095,.018,.035,black,.32,1.31,-1.78-n*.045);
+ tube(.018,.018,.48,steel,.32,1.43,-1.2);
+ // Rear stock and buffer tube
+ tube(.045,.045,.28,metal,.32,1.28,-.04);
+ box(.14,.16,.42,wood,.32,1.28,.22,0,0,0);
+ box(.16,.19,.12,black,.32,1.28,.43);
+ box(.145,.06,.27,poly,.32,1.18,.24);
+ // Pistol grip and magazine
+ box(.13,.25,.16,poly,.32,1.12,-.18,.22,0,0);
+ box(.105,.32,.18,black,.32,1.04,-.72,-.12,0,0);
+ box(.11,.055,.19,steel,.32,.88,-.72,-.12,0,0);
+ // Sights and charging handle
+ box(.07,.11,.09,metal,.32,1.49,-.43);
+ box(.13,.035,.055,black,.32,1.55,-.43);
+ box(.12,.045,.1,steel,.32,1.43,-.16);
+ box(.055,.06,.13,black,.42,1.35,-.5);
+ // Front sight block
+ box(.105,.1,.09,steel,.32,1.42,-1.57);
+ box(.025,.13,.035,black,.32,1.52,-1.57);
+ // Flash is kept at the exact muzzle coordinates used by shooting logic
+ const flash=new THREE.Mesh(new THREE.SphereGeometry(.16,10,10),new THREE.MeshBasicMaterial({color:0xffd16a}));
+ flash.position.set(.32,1.31,-1.58);flash.visible=false;g.add(flash);g.userData.flash=flash;
+ const flashLight=new THREE.PointLight(0xffb347,0,4);flashLight.position.set(.32,1.31,-1.58);g.add(flashLight);g.userData.flashLight=flashLight;
+ g.userData.weaponName="Detailed Assault Rifle";return g
+}
 let weapon=buildRifle();let player=makeFallback(0x384b45);player.add(weapon);scene.add(player);player.position.set(0,0,10);
 let playerReady=false,selectedCharacter="Elena",enemyTemplate=null,enemyAnimations=[],enemyElenaTemplate=null,enemyElenaAnimations=[],playerMixer=null,playerMoveAction=null,playerWalkAction=null,playerRunAction=null,playerIdleAction=null,playerShootAction=null,playerAimAction=null,playerJumpAction=null,playerReloadAction=null;const enemies=[],bullets=[],enemyBullets=[],effects=[];
 let health=100,kills=0,ammo=30,reserve=90,level=1,gameStarted=false,gameOver=false,playerDying=false,playerDeathElapsed=0,isReloading=false,reloadTimer=0,crouched=false,sprinting=false,aiming=false,lookBack=false,yaw=0,pitch=.12,camDistance=7,moveX=0,moveY=0,jumpV=0,isJumping=false,fireHeld=false,lastShot=0,lastEnemyShot=0,recoil=0,firePose=0;
