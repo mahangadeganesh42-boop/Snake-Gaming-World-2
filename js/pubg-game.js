@@ -9,7 +9,7 @@ const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,500);
 let renderer, fallback2D=false;
 try {
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",alpha:false});
- renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
 } catch(err) {
  fallback2D=true;
  const canvas=document.createElement("canvas");canvas.style.cssText="width:100%;height:100%;display:block";root.appendChild(canvas);
@@ -20,15 +20,15 @@ try {
 window.addEventListener("error",e=>{const t=document.getElementById("toast");if(t){t.textContent="GAME ERROR: "+(e.message||"unknown");t.style.display="block"}});
 window.addEventListener("unhandledrejection",e=>{const t=document.getElementById("toast");if(t){t.textContent="LOAD ERROR: "+String(e.reason||"unknown");t.style.display="block"}});
 scene.add(new THREE.HemisphereLight(0xe8f2e8,0x394334,2));
-const sun=new THREE.DirectionalLight(0xffedcf,2.6);sun.position.set(-45,75,35);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffedcf,2.6);sun.position.set(-45,75,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-110;sun.shadow.camera.right=110;sun.shadow.camera.top=110;sun.shadow.camera.bottom=-110;sun.shadow.camera.near=1;sun.shadow.camera.far=220;sun.shadow.bias=-0.00025;scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
-const ground= new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0x65734d));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const ground= new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0x65734d));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 const roadMat=mat(0x77766a),concrete=mat(0x77796f),wall=mat(0x9a927e),roof=mat(0x514a40),trunk=mat(0x55402c);
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function building(x,z,w=12,d=10,h=5){box(w,h,d,wall,x,h/2,z);box(w+1,1,d+1,roof,x,h+.5,z);box(1.4,2,.18,mat(0x292b27),x,h/3,z+d/2+.1);for(let s of [-1,1])box(1.5,1.3,.2,mat(0x384b50),x+s*w*.28,h*.65,z+d/2+.11)}
 // Open combat area, roads, cover, houses and scattered trees.
-const road=new THREE.Mesh(new THREE.PlaneGeometry(13,230),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.015,0);scene.add(road);
-const cross=new THREE.Mesh(new THREE.PlaneGeometry(190,10),roadMat);cross.rotation.x=-Math.PI/2;cross.position.set(0,.02,0);scene.add(cross);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(13,230),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.015,0);road.receiveShadow=true;scene.add(road);
+const cross=new THREE.Mesh(new THREE.PlaneGeometry(190,10),roadMat);cross.rotation.x=-Math.PI/2;cross.position.set(0,.02,0);cross.receiveShadow=true;scene.add(cross);
 building(-28,-28,14,12,5);building(28,-35,12,14,6);building(-36,35,15,12,5);building(35,34,13,13,5);building(0,-68,18,14,7);building(0,67,17,13,6);
 for(let i=0;i<38;i++){const a=i*2.399,r=55+(i%8)*8,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<23&&Math.abs(z)<23)continue;const g=new THREE.Group();g.position.set(x,0,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,3.8,7),trunk);t.position.y=1.9;g.add(t);for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.4-j*.25,3.7,7),mat([0x294b31,0x345b38,0x426b3e][j]));c.position.y=3.1+j*1.2;g.add(c)}scene.add(g)}
 for(let i=0;i<24;i++){const x=((i*37)%110)-55,z=((i*61)%130)-65;if(Math.abs(x)<15&&Math.abs(z)<15)continue;box(3,1.1,1.2,concrete,x,.55,z)}
