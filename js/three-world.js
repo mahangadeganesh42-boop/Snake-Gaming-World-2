@@ -430,7 +430,7 @@ function gunfireSound(power=1){
     boom.connect(boomGain);boomGain.connect(audioCtx.destination);boom.start(now);boom.stop(now+.14);
   }catch(e){}
 }
-function defeatEnemy(e){if(e.dead)return;e.dead=true;e.respawnAt=performance.now()+9000;scene.remove(e.mesh);coins+=20;save();ui();toast("दुश्मन पर जीत! +20 कॉइन 🪙");speakHindi("शाबाश! आपने दुश्मन को हरा दिया।")}
+function defeatEnemy(e){if(e.dead)return;e.dead=true;e.deathStarted=performance.now();e.respawnAt=e.deathStarted+9000;e.deathDirection=Math.random()<.5?-1:1;coins+=20;save();ui();toast("दुश्मन पर जीत! +20 कॉइन 🪙");speakHindi("शाबाश! आपने दुश्मन को हरा दिया।")}
 function firePlayerGun(){if(!gameStarted||playerShootCooldown>0)return;playerShootCooldown=.32;const target=nearestEnemy(60);const origin=player.position.clone().add(new THREE.Vector3(0,1.55,0));let direction;if(target){direction=target.enemy.mesh.position.clone().add(new THREE.Vector3(0,1.35,0)).sub(origin)}else direction=new THREE.Vector3(-Math.sin(cameraYaw),.015,-Math.cos(cameraYaw));direction.normalize();player.rotation.y=Math.atan2(-direction.x,-direction.z);if(player.userData.gun){const gun=player.userData.gun;gun.rotation.y=0;gun.userData.flashUntil=performance.now()+95;gun.userData.recoil=1;gun.userData.muzzleFlash.visible=true;gun.userData.muzzleLight.intensity=3.8}if(player.userData.arms?.length){player.userData.arms[1].rotation.x=-1.05;player.userData.elbows[1].rotation.x=-.72}addBullet(playerBullets,playerBulletMaterial,playerBulletGeometry,origin,direction,48,42,2.2);gunfireSound(1.25)}
 function updateBullets(dt){updateImpactEffects(dt);playerShootCooldown=Math.max(0,playerShootCooldown-dt);for(let i=playerBullets.length-1;i>=0;i--){const b=playerBullets[i];b.life-=dt;b.mesh.position.addScaledVector(b.velocity,dt);let hit=null;for(const e of forestEnemies){if(!e.dead&&b.mesh.position.distanceTo(e.mesh.position.clone().add(new THREE.Vector3(0,1.25,0)))<1.05){hit=e;break}}if(hit){hit.hp=Math.max(0,hit.hp-b.damage);spawnHitEffect(b.mesh.position);hit.hitFlashUntil=performance.now()+180;if(!hit.mesh.userData.isGLB){hit.mesh.userData.body.rotation.z=.16;hit.mesh.userData.head.rotation.x=-.12}else{hit.mesh.rotation.z=.1}if(hit.hp<=0)defeatEnemy(hit);scene.remove(b.mesh);playerBullets.splice(i,1)}else if(b.life<=0){scene.remove(b.mesh);playerBullets.splice(i,1)}}for(let i=enemyBullets.length-1;i>=0;i--){const b=enemyBullets[i];b.life-=dt;b.mesh.position.addScaledVector(b.velocity,dt);if(b.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1.2,0)))<1.05){health=Math.max(0,health-b.damage);ui();toast("दुश्मन की गोली लगी! Health -"+b.damage);soundNote(90,.12,"sawtooth",.03);if(health<=0){health=100;player.position.set(0,0,0);coins=Math.max(0,coins-15);save();ui();toast("आप घायल हुए! सुरक्षित स्थान पर लौटे • 15 कॉइन कम")}scene.remove(b.mesh);enemyBullets.splice(i,1)}else if(b.life<=0){scene.remove(b.mesh);enemyBullets.splice(i,1)}}}
 const enemyStatus=document.createElement("div");
@@ -521,7 +521,18 @@ function updateEnemies(dt,now){
   let closest=null,closestDistance=14;
   forestEnemies.forEach(e=>{
     if(e.dead){
-      if(now>=e.respawnAt){e.dead=false;e.hp=e.maxHp;e.attackWait=.8+Math.random();e.shootWait=1+Math.random();if(enemyTemplates[e.modelId])replaceEnemyWithGLB(e,forestEnemies.indexOf(e));else{e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;attachGun(e.mesh);scene.add(e.mesh)}}
+      const fallen=Math.min(1,(now-(e.deathStarted||now))/720);
+      if(e.mesh){
+        e.mesh.rotation.z=e.deathDirection*fallen*1.48;
+        e.mesh.position.y=-fallen*.28;
+        if(e.mesh.userData.gun){e.mesh.userData.gun.rotation.x=-.04+fallen*.32}
+        if(fallen>=1){scene.remove(e.mesh);e.mesh=null}
+      }
+      if(now>=e.respawnAt){
+        e.dead=false;e.hp=e.maxHp;e.attackWait=.8+Math.random();e.shootWait=1+Math.random();
+        if(enemyTemplates[e.modelId])replaceEnemyWithGLB(e,forestEnemies.indexOf(e));
+        else{e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;attachGun(e.mesh);scene.add(e.mesh)}
+      }
       return;
     }
     const dx=player.position.x-e.mesh.position.x,dz=player.position.z-e.mesh.position.z,d=Math.hypot(dx,dz);
@@ -529,8 +540,9 @@ function updateEnemies(dt,now){
     if(chasing&&d>.001){e.mesh.position.x+=(dx/d)*dt*1.55;e.mesh.position.z+=(dz/d)*dt*1.55;e.mesh.rotation.y=Math.atan2(dx,dz)}
     e.phase+=dt*(chasing?8:1.5);
     const gait=chasing?Math.sin(e.phase):0;
+    if(e.mesh.userData.gun){const gun=e.mesh.userData.gun,flash=now<gun.userData.flashUntil;gun.userData.muzzleFlash.visible=flash;gun.userData.muzzleLight.intensity=flash?2.8:0;gun.userData.recoil=Math.max(0,(gun.userData.recoil||0)-dt*7);gun.position.z=.22+gun.userData.recoil*.12;gun.rotation.x=-.04-gun.userData.recoil*.13}
     if(!e.mesh.userData.isGLB){e.mesh.userData.arms?.forEach((arm,i)=>{arm.rotation.x=chasing?gait*(i===0?.48:-.48):0});e.mesh.userData.legs?.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.58:.58)});if(e.hitFlashUntil>now){e.mesh.userData.body.rotation.z=.12;e.mesh.userData.head.rotation.x=-.1}else{e.mesh.userData.body.rotation.z=0;e.mesh.userData.head.rotation.x=0}}else if(e.mixer)e.mixer.update(dt);
-    if(gameStarted&&d>5.5&&d<32){e.shootWait-=dt;if(e.shootWait<=0){const origin=e.mesh.position.clone().add(new THREE.Vector3(0,1.55,0));const aim=player.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin);addBullet(enemyBullets,enemyBulletMaterial,enemyBulletGeometry,origin,aim,15+Math.min(7,level*.5),Math.min(20,6+level),3.4);gunfireSound(.62);e.shootWait=Math.max(.72,2.35-level*.11)+Math.random()*.45}}
+    if(gameStarted&&d>5.5&&d<32){e.shootWait-=dt;if(e.shootWait<=0){const origin=e.mesh.position.clone().add(new THREE.Vector3(0,1.55,0));const aim=player.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin);addBullet(enemyBullets,enemyBulletMaterial,enemyBulletGeometry,origin,aim,15+Math.min(7,level*.5),Math.min(20,6+level),3.4);if(e.mesh.userData.gun){const gun=e.mesh.userData.gun;gun.userData.flashUntil=now+85;gun.userData.recoil=1;gun.userData.muzzleFlash.visible=true;gun.userData.muzzleLight.intensity=2.8}if(!e.mesh.userData.isGLB&&e.mesh.userData.arms?.length){e.mesh.userData.arms[0].rotation.x=-.92;e.mesh.userData.arms[1].rotation.x=-.72}gunfireSound(.62);e.shootWait=Math.max(.72,2.35-level*.11)+Math.random()*.45}}
     if(gameStarted&&d<2.25){
       e.attackWait-=dt;
       if(e.attackWait<=0){health=Math.max(0,health-8);e.attackWait=1.25;ui();toast("दुश्मन ने हमला किया! Health -8");soundNote(90,.18,"sawtooth",.035);
