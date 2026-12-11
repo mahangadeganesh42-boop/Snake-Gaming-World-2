@@ -6,8 +6,19 @@ const $=id=>document.getElementById(id);
 const root=$("world"),loader=new GLTFLoader();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ba99b);scene.fog=new THREE.Fog(0x9ba99b,95,260);
 const camera=new THREE.PerspectiveCamera(66,innerWidth/innerHeight,.1,500);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+let renderer, fallback2D=false;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",alpha:false});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+} catch(err) {
+ fallback2D=true;
+ const canvas=document.createElement("canvas");canvas.style.cssText="width:100%;height:100%;display:block";root.appendChild(canvas);
+ const ctx=canvas.getContext("2d");
+ renderer={domElement:canvas,setSize(w,h){canvas.width=w;canvas.height=h},render(){const w=canvas.width,h=canvas.height;ctx.fillStyle="#667b50";ctx.fillRect(0,0,w,h);ctx.fillStyle="#747467";ctx.fillRect(w*.46,0,w*.08,h);ctx.fillRect(0,h*.48,w,h*.06);ctx.fillStyle="#9a927e";for(const p of [[.2,.25],[.78,.22],[.2,.76],[.8,.75],[.5,.12],[.5,.88]]){ctx.fillRect(w*p[0]-28,h*p[1]-20,56,40)}ctx.fillStyle="#2c5032";for(let i=0;i<35;i++){const x=(i*97%w),y=(i*157%h);ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.fill()}const px=w/2+player.position.x*3,py=h/2+player.position.z*3;ctx.fillStyle="#d8e6b8";ctx.beginPath();ctx.arc(px,py,10,0,Math.PI*2);ctx.fill();ctx.fillStyle="#c64f3d";for(const e of enemies){ctx.beginPath();ctx.arc(w/2+e.position.x*3,h/2+e.position.z*3,9,0,Math.PI*2);ctx.fill()}}};
+ renderer.setSize(innerWidth,innerHeight);
+}
+window.addEventListener("error",e=>{const t=document.getElementById("toast");if(t){t.textContent="GAME ERROR: "+(e.message||"unknown");t.style.display="block"}});
+window.addEventListener("unhandledrejection",e=>{const t=document.getElementById("toast");if(t){t.textContent="LOAD ERROR: "+String(e.reason||"unknown");t.style.display="block"}});
 scene.add(new THREE.HemisphereLight(0xe8f2e8,0x394334,2));
 const sun=new THREE.DirectionalLight(0xffedcf,2.6);sun.position.set(-45,75,35);scene.add(sun);
 const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
@@ -30,7 +41,7 @@ let health=100,kills=0,ammo=30,reserve=90,gameStarted=false,gameOver=false,crouc
 const clock=new THREE.Clock();
 function loadModels(){loader.load("./models/elena.glb",g=>{if(!gameStarted)return;const m=fitModel(g.scene);const old=player;player=m;player.position.copy(old.position);scene.remove(old);scene.add(player);playerReady=true;},undefined,()=>{});loader.load("./models/marcus.glb",g=>{enemyTemplate=g.scene;enemies.forEach((e,i)=>{if(e.userData.fallback){const m=cloneSkinnedModel(enemyTemplate);fitModel(m);m.position.copy(e.position);scene.remove(e);enemies[i]=m;scene.add(m);m.userData.hp=100;m.userData.cooldown=Math.random()*2;}})},undefined,()=>{})}
 function spawnEnemies(){enemies.forEach(e=>scene.remove(e));enemies.length=0;const pts=[[-42,-8],[42,-8],[-18,-48],[22,48],[-48,44],[48,42]];pts.forEach((p,i)=>{let e;if(enemyTemplate){e=cloneSkinnedModel(enemyTemplate);fitModel(e)}else{e=makeFallback(i%2?0x633b31:0x343e48);e.userData.fallback=true}e.position.set(p[0],0,p[1]);e.userData.hp=100;e.userData.cooldown=1+Math.random()*2;e.userData.speed=1.1+Math.random()*.5;scene.add(e);enemies.push(e)});$("alive").textContent=enemies.length+1}
-function start(){ $("lobby").style.display="none";$("hud").style.display="block";$("end").style.display="none";gameStarted=true;gameOver=false;health=100;kills=0;ammo=30;reserve=90;crouched=false;sprinting=false;player.position.set(0,0,10);yaw=0;pitch=.12;spawnEnemies();loadModels();updateUI();toast("BATTLE STARTED — ENEMIES INCOMING")}
+function start(){ $("lobby").style.display="none";$("hud").style.display="block";$("end").style.display="none";gameStarted=true;gameOver=false;health=100;kills=0;ammo=30;reserve=90;crouched=false;sprinting=false;player.position.set(0,0,10);yaw=0;pitch=.12;spawnEnemies();if(!fallback2D)loadModels();updateUI();toast(fallback2D?"BATTLE STARTED — COMPATIBILITY MODE":"BATTLE STARTED — ENEMIES INCOMING")}
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.display="none",1700)}
 function updateUI(){$("hp").textContent=Math.max(0,Math.ceil(health));$("hpbar").style.width=Math.max(0,health)+"%";$("kills").textContent=kills;$("ammo").textContent=ammo+"/"+reserve;$("alive").textContent=enemies.length+1}
 function endGame(win){gameOver=true;gameStarted=false;$("end").style.display="flex";$("endtitle").textContent=win?"WINNER WINNER!":"BATTLE OVER";$("endtext").textContent=win?"All enemies eliminated. Kills: "+kills:"You were eliminated. Kills: "+kills}
