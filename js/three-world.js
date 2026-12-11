@@ -1,7 +1,10 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const $=id=>document.getElementById(id);
 const root=$("world");
+const gltfLoader=new GLTFLoader();
+let activeCharacterMixer=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc3ce);scene.fog=new THREE.Fog(0x9bc3ce,75,260);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
@@ -108,9 +111,65 @@ function build(){if(houseBuilt){toast("आपका घर पहले से �
 function panel(title,html){$("panelTitle").textContent=title;$("panelBody").innerHTML=html;$("panel").style.display="block"}
 function shop(){panel("🛒 CHARACTER SHOP",'<p>नए Characters Level के साथ अनलॉक होंगे। कॉइन से खरीदें।</p><div class="item"><span>Explorer • Level 1</span><b>FREE</b></div><div class="item"><span>Ranger • Level 3</span><button data-buy="ranger">100 🪙</button></div><div class="item"><span>Survivor • Level 5</span><button data-buy="survivor">200 🪙</button></div><div class="item"><span>Forest Guard • Level 8</span><button data-buy="guard">350 🪙</button></div>');$("panelBody").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyCharacter(b.dataset.buy))}
 function buyCharacter(id){const data={ranger:[3,100,0x476a48],survivor:[5,200,0x8a5435],guard:[8,350,0x253d35]}[id];if(level<data[0]){toast("यह Character Level "+data[0]+" पर खुलेगा");return}const owned=JSON.parse(localStorage.getItem("snakeWorldOwned")||'["explorer"]');if(owned.includes(id)){selectCharacter(id,data[2]);return}if(coins<data[1]){toast("कॉइन कम हैं");return}coins-=data[1];owned.push(id);localStorage.setItem("snakeWorldOwned",JSON.stringify(owned));selectCharacter(id,data[2]);save()}
-function selectCharacter(id,color){scene.remove(player);player=makePerson(color);scene.add(player);player.position.set(0,0,0);localStorage.setItem("snakeWorldCharacter",id);ui();toast("Character बदल गया")}
-function characters(){const owned=JSON.parse(localStorage.getItem("snakeWorldOwned")||'["explorer"]');panel("🧍 CHARACTER",'<p>अनलॉक और खरीदे हुए Character चुनें।</p><div class="item"><span>Explorer</span><button data-char="explorer">SELECT</button></div>'+owned.filter(x=>x!=="explorer").map(x=>'<div class="item"><span>'+x+'</span><button data-char="'+x+'">SELECT</button></div>').join(""));$("panelBody").querySelectorAll("[data-char]").forEach(b=>b.onclick=()=>{const id=b.dataset.char;const colors={explorer:0x273c55,ranger:0x476a48,survivor:0x8a5435,guard:0x253d35};selectCharacter(id,colors[id]||0x273c55)})}
-function missions(){panel("📋 MISSIONS",'<p>Level '+level+' के लिए:</p><div class="item"><span>🍎 10 सेब इकट्ठा</span><b>'+collectedThisLevel+'/10</b></div><div class="item"><span>🐁 3 चूहे पकड़ो</span><b>'+caughtThisLevel+'/3</b></div><div class="item"><span>🏡 घर बनाओ</span><b>'+(houseBuilt?"DONE":"Level 2 • 100 Coins")+'</b></div><p>Level पूरा करने पर '+(level*25)+' बोनस कॉइन मिलेंगे। अगला Level तभी खुलेगा जब दोनों मिशन पूरे होंगे।</p>')}
+function selectCharacter(id,color){
+  if(id==="elena"||id==="marcus"){
+    const modelPath=id==="elena"?"./models/elena.glb":"./models/marcus.glb";
+    toast(id.toUpperCase()+" 3D character लोड हो रहा है…");
+    gltfLoader.load(modelPath,(gltf)=>{
+      const model=gltf.scene;
+      model.updateMatrixWorld(true);
+      const bounds=new THREE.Box3().setFromObject(model);
+      const size=bounds.getSize(new THREE.Vector3());
+      const center=bounds.getCenter(new THREE.Vector3());
+      const scale=2.8/Math.max(size.y,.01);
+      model.scale.setScalar(scale);
+      model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+      const characterRoot=new THREE.Group();
+      characterRoot.add(model);
+      characterRoot.userData.isGLB=true;
+      characterRoot.userData.arms=[];
+      characterRoot.userData.elbows=[];
+      characterRoot.userData.legs=[];
+      characterRoot.userData.knees=[];
+      characterRoot.userData.body=new THREE.Group();
+      characterRoot.userData.head=new THREE.Group();
+      characterRoot.userData.jump=0;
+      scene.remove(player);
+      player=characterRoot;
+      scene.add(player);
+      player.position.set(0,0,0);
+      activeCharacterMixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
+      if(activeCharacterMixer)activeCharacterMixer.clipAction(gltf.animations[0]).play();
+      localStorage.setItem("snakeWorldCharacter",id);
+      toast(id.toUpperCase()+" character तैयार है!");
+    },undefined,(error)=>{console.error("Character model load failed",error);toast("Character लोड नहीं हुआ। दोबारा कोशिश करें।")});
+    return;
+  }
+  if(activeCharacterMixer){activeCharacterMixer.stopAllAction();activeCharacterMixer=null}
+  scene.remove(player);
+  player=makePerson(color);
+  scene.add(player);
+  player.position.set(0,0,0);
+  localStorage.setItem("snakeWorldCharacter",id);
+  ui();
+  toast("Character बदल गया");
+}
+function characters(){
+  const owned=JSON.parse(localStorage.getItem("snakeWorldOwned")||'["explorer"]');
+  panel("🧍 CHARACTER",
+    '<p>Elena और Marcus के 3D characters भी अब आपके game में उपलब्ध हैं।</p>'+
+    '<div class="item"><span>Explorer • Original</span><button data-char="explorer">SELECT</button></div>'+
+    '<div class="item"><span>Elena • 3D Character</span><button data-char="elena">SELECT</button></div>'+
+    '<div class="item"><span>Marcus • 3D Character</span><button data-char="marcus">SELECT</button></div>'+
+    owned.filter(x=>x!=="explorer").map(x=>'<div class="item"><span>'+x+'</span><button data-char="'+x+'">SELECT</button></div>').join(""));
+  $("panelBody").querySelectorAll("[data-char]").forEach(b=>{
+    b.onclick=()=>{
+      const id=b.dataset.char;
+      const colors={explorer:0x273c55,ranger:0x476a48,survivor:0x8a5435,guard:0x253d35};
+      selectCharacter(id,colors[id]||0x273c55);
+    };
+  });
+}
 $("panelClose").onclick=()=>$("panel").style.display="none";$("shopBtn").onclick=shop;$("characterBtn").onclick=characters;$("missionBtn").onclick=missions;$("build").onclick=build;$("collect").onclick=nearbyApple;$("catch").onclick=catchMouse;
 $("jump").onclick=()=>{if(player.userData.jump)return;player.userData.jump=1;toast("JUMP!")};
 $("mapBtn").onclick=()=>{$("minimap").style.display=$("minimap").style.display==="block"?"none":"block"};
@@ -228,7 +287,7 @@ function updateVillageNPCs(dt){
   if(closest)talkButton.textContent="💬 "+closest.data.name+" से बात करें";
 }
 
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;const gait=moving?Math.sin(walkTime):0;player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
 
 
@@ -311,7 +370,7 @@ build=function(){if(!houseBuilt){oldBuild();return}villagePanel();};
 function restoreSelectedCharacter(){
   const id=localStorage.getItem("snakeWorldCharacter");if(!id||id==="explorer")return;
   const colors={ranger:0x476a48,survivor:0x8a5435,guard:0x253d35};
-  if(colors[id]){scene.remove(player);player=makePerson(colors[id]);scene.add(player);player.position.set(0,0,0)}
+  if(id==="elena"||id==="marcus"){selectCharacter(id,0x273c55);return}\n  if(colors[id]){scene.remove(player);player=makePerson(colors[id]);scene.add(player);player.position.set(0,0,0)}
 }
 restoreSelectedCharacter();
 function restoreHudPositions(){
