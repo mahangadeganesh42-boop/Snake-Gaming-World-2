@@ -104,6 +104,8 @@ button{
  <div class="stat"><small>🍎 APPLES</small><strong id="apples">0</strong></div>
  <div class="stat"><small>🐭 MICE</small><strong id="mice">0</strong></div>
  <div class="stat"><small>🪙 COINS</small><strong id="coins">0</strong></div>
+ <div class="stat"><small>❤️ HEALTH</small><strong id="health">3</strong></div>
+ <div class="stat"><small>🎯 ENEMIES</small><strong id="enemyCount">0</strong></div>
 </div>
 
 <div class="mission">
@@ -163,7 +165,8 @@ const ctx=canvas.getContext("2d");
 const $=id=>document.getElementById(id);
 
 let cols=24,rows=20,cell=20;
-let snake=[],foods=[],mice=[];
+let snake=[],foods=[],mice=[],enemies=[],bullets=[];
+let health=3,enemyTick=0,shotTick=0;
 let direction={x:1,y:0};
 let nextDirection={x:1,y:0};
 let score=0,applesEaten=0,miceCaught=0;
@@ -242,6 +245,7 @@ function spawnItems(){
 
 function resetGame(){
  score=0;applesEaten=0;miceCaught=0;
+ health=3;enemies=[];bullets=[];enemyTick=0;shotTick=0;
  snake=[
   {x:Math.floor(cols/2),y:Math.floor(rows/2)},
   {x:Math.floor(cols/2)-1,y:Math.floor(rows/2)},
@@ -251,6 +255,7 @@ function resetGame(){
  nextDirection={x:1,y:0};
  foods=[];mice=[];
  spawnItems();
+ spawnEnemies();
  updateUI();
  draw();
 }
@@ -263,6 +268,8 @@ function updateUI(){
  $("apples").textContent=applesEaten;
  $("mice").textContent=miceCaught;
  $("coins").textContent=coins;
+ $("health").textContent=health;
+ $("enemyCount").textContent=enemies.length;
  $("missionTitle").textContent="LEVEL "+level+" • "+levelNames[level-1];
  $("missionCount").textContent=applesEaten+"/"+g.apples+" 🍎  "+miceCaught+"/"+g.mice+" 🐭";
  $("missionText").textContent="Is level mein "+g.apples+" Apple aur "+g.mice+" Mouse pakdo.";
@@ -391,6 +398,55 @@ function moveMice(head){
  });
 }
 
+
+function spawnEnemies(){
+ const target=Math.min(6,1+Math.floor((level-1)/4));
+ while(enemies.length<target){
+  let p=randomPosition(),tries=0;
+  while(Math.abs(p.x-snake[0].x)+Math.abs(p.y-snake[0].y)<Math.max(6,Math.floor(cols/3))&&tries++<30)p=randomPosition();
+  enemies.push({...p,steps:0,fire:Math.floor(Math.random()*3)});
+ }
+ $("enemyCount").textContent=enemies.length;
+}
+function moveEnemies(){
+ enemyTick++;shotTick++;
+ enemies.forEach((e,index)=>{
+  e.steps++;
+  if(e.steps%Math.max(1,4-Math.floor(level/15))!==0)return;
+  const head=snake[0];
+  const dx=head.x-e.x,dy=head.y-e.y;
+  const moves=Math.abs(dx)>Math.abs(dy)?[{x:Math.sign(dx),y:0},{x:0,y:Math.sign(dy)}]:[{x:0,y:Math.sign(dy)},{x:Math.sign(dx),y:0}];
+  const valid=moves.filter(v=>v.x||v.y).filter(v=>{
+   const x=e.x+v.x,y=e.y+v.y;
+   return x>=0&&y>=0&&x<cols&&y<rows&&
+    !snake.some(p=>p.x===x&&p.y===y)&&
+    !enemies.some((o,j)=>j!==index&&o.x===x&&o.y===y);
+  });
+  if(valid.length){e.x+=valid[0].x;e.y+=valid[0].y;}
+ });
+ const fireEvery=Math.max(2,6-Math.floor(level/10));
+ if(shotTick%fireEvery===0){
+  enemies.forEach(e=>{
+   const dx=snake[0].x-e.x,dy=snake[0].y-e.y;
+   const v=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
+   if(v.x||v.y)bullets.push({x:e.x,y:e.y,vx:v.x,vy:v.y});
+  });
+ }
+ const active=[];
+ bullets.forEach(b=>{
+  b.x+=b.vx;b.y+=b.vy;
+  if(b.x<0||b.y<0||b.x>=cols||b.y>=rows)return;
+  if(snake.some(p=>p.x===b.x&&p.y===b.y)){
+   health=Math.max(0,health-1);
+   $("health").textContent=health;
+   if(health<=0){gameOver();return;}
+   return;
+  }
+  active.push(b);
+ });
+ bullets=active;
+}
+
 function tick(){
  direction=nextDirection;
  const head={
@@ -429,6 +485,8 @@ function tick(){
  }
 
  moveMice(head);
+ moveEnemies();
+ spawnEnemies();
  spawnItems();
 
  if(score>best){
@@ -541,6 +599,16 @@ function draw(){
 
  foods.forEach(appleDraw);
  mice.forEach(mouseDraw);
+ enemies.forEach(e=>{
+  const x=(e.x+.5)*cell,y=(e.y+.5)*cell;
+  ctx.save();ctx.font=(cell*.9)+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.shadowColor="#ff3b4e";ctx.shadowBlur=cell*.45;ctx.fillText("🪖",x,y);ctx.restore();
+ });
+ bullets.forEach(b=>{
+  const x=(b.x+.5)*cell,y=(b.y+.5)*cell;
+  ctx.save();ctx.fillStyle="#ff3b35";ctx.shadowColor="#ff2b20";ctx.shadowBlur=cell*.7;
+  ctx.beginPath();ctx.arc(x,y,cell*.16,0,Math.PI*2);ctx.fill();ctx.restore();
+ });
 
  if(!snake.length)return;
 
