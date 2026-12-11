@@ -167,6 +167,7 @@ const $=id=>document.getElementById(id);
 let cols=24,rows=20,cell=20;
 let snake=[],foods=[],mice=[],enemies=[],bullets=[];
 let health=3,enemyTick=0,shotTick=0;
+let audioCtx=null,noiseBuffer=null;
 let direction={x:1,y:0};
 let nextDirection={x:1,y:0};
 let score=0,applesEaten=0,miceCaught=0;
@@ -287,7 +288,40 @@ function showMessage(title,message,button,action){
  $("mainButton").onclick=action;
 }
 
+function initGameAudio(){
+ const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+ if(!AudioContextClass)return;
+ if(!audioCtx)audioCtx=new AudioContextClass();
+ if(audioCtx.state==="suspended")audioCtx.resume();
+}
+function playGunshot(){
+ if(!audioCtx)return;
+ const now=audioCtx.currentTime;
+ const noise=audioCtx.createBufferSource();
+ if(!noiseBuffer){
+  noiseBuffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.16),audioCtx.sampleRate);
+  const data=noiseBuffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
+ }
+ noise.buffer=noiseBuffer;
+ const filter=audioCtx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(1700,now);filter.frequency.exponentialRampToValueAtTime(180,now+.14);
+ const gain=audioCtx.createGain();gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.32,now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+.15);
+ noise.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);noise.start(now);noise.stop(now+.16);
+ const thump=audioCtx.createOscillator(),thumpGain=audioCtx.createGain();
+ thump.type="sine";thump.frequency.setValueAtTime(115,now);thump.frequency.exponentialRampToValueAtTime(42,now+.11);
+ thumpGain.gain.setValueAtTime(.24,now);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.12);
+ thump.connect(thumpGain);thumpGain.connect(audioCtx.destination);thump.start(now);thump.stop(now+.13);
+}
+function playHitSound(){
+ if(!audioCtx)return;
+ const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+ osc.type="sawtooth";osc.frequency.setValueAtTime(240,now);osc.frequency.exponentialRampToValueAtTime(65,now+.22);
+ gain.gain.setValueAtTime(.22,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.23);
+ osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.24);
+}
+
 function startGame(){
+ initGameAudio();
  if(gameEnded){
   level=1;gameEnded=false;resetGame();
  }
@@ -429,7 +463,7 @@ function moveEnemies(){
   enemies.forEach(e=>{
    const dx=snake[0].x-e.x,dy=snake[0].y-e.y;
    const v=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
-   if(v.x||v.y)bullets.push({x:e.x,y:e.y,vx:v.x,vy:v.y});
+   if(v.x||v.y){bullets.push({x:e.x,y:e.y,vx:v.x,vy:v.y});playGunshot();}
   });
  }
  const active=[];
@@ -437,6 +471,7 @@ function moveEnemies(){
   b.x+=b.vx;b.y+=b.vy;
   if(b.x<0||b.y<0||b.x>=cols||b.y>=rows)return;
   if(snake.some(p=>p.x===b.x&&p.y===b.y)){
+   playHitSound();
    health=Math.max(0,health-1);
    $("health").textContent=health;
    if(health<=0){gameOver();return;}
