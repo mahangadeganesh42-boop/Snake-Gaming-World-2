@@ -245,7 +245,9 @@ function talkToNPC(n){
   }else{
     panel(n.data.name,"<p>"+n.data.hello+"</p><p>गाँव में घूमते रहें और अपने मिशन पूरे करें।</p>");
   }
-  n.mesh.userData.talkingUntil=performance.now()+Math.max(2600,n.data.hello.length*85);\n  speakHindi(n.data.hello);\n}
+  n.mesh.userData.talkingUntil=performance.now()+Math.max(2600,n.data.hello.length*85);
+  speakHindi(n.data.hello);
+}
 talkButton.addEventListener("click",()=>{if(nearbyNPC)talkToNPC(nearbyNPC)});
 function updateVillageNPCs(dt){
   let closest=null,closestDistance=4.8;
