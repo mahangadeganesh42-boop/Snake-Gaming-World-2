@@ -8,6 +8,7 @@ import android.webkit.WebView;
 import android.view.View;
 
 import androidx.webkit.WebViewAssetLoader;
+import androidx.webkit.WebViewClientCompat;
 
 public class MainActivity extends Activity {
     private WebView gameView;
@@ -38,7 +39,7 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
 
-        gameView.setWebViewClient(new WebViewAssetLoader.WebViewClient(assetLoader) {
+        gameView.setWebViewClient(new WebViewClientCompat() {
             @Override
             public android.webkit.WebResourceResponse shouldInterceptRequest(
                 WebView view, android.webkit.WebResourceRequest request) {
