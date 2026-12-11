@@ -558,7 +558,7 @@ function updateEnemies(dt,now){
   }else enemyStatus.style.display="none";
 }
 
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);updateEnemies(dt,now);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();const step=dt*(crouching?2.4:sprinting?8.2:5.1);movePlayerWithTownCollision(wish.x*step,wish.z*step);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}waterfallMist.forEach(p=>{p.phase+=dt*1.4;p.mesh.position.y=p.base.y+Math.sin(p.phase)*.38;p.mesh.position.x=p.base.x+Math.sin(p.phase*.7)*.35;p.mesh.material.opacity=.18+(.14*(.5+.5*Math.sin(p.phase*1.8)))});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);const playerGun=player.userData.gun;if(playerGun){const active=now<playerGun.userData.flashUntil;playerGun.userData.muzzleFlash.visible=active;playerGun.userData.muzzleLight.intensity=active?3.8:0;playerGun.userData.recoil=Math.max(0,(playerGun.userData.recoil||0)-dt*7.5);playerGun.position.z=.22+playerGun.userData.recoil*.13;playerGun.rotation.x=-.04-playerGun.userData.recoil*.15;if(!active&&player.userData.arms?.length){player.userData.arms[1].rotation.x=moving?gait*.52:0;player.userData.elbows[1].rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+Math.PI))*.3:0}}renderer.render(scene,camera);if(now%400<20)drawMap()}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);updateEnemies(dt,now);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();const step=dt*(crouching?2.4:sprinting?8.2:5.1);movePlayerWithTownCollision(wish.x*step,wish.z*step);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;if(!isInsideBuilding){player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115)}else{player.position.x=THREE.MathUtils.clamp(player.position.x,81,95);player.position.z=THREE.MathUtils.clamp(player.position.z,82,99)}player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}waterfallMist.forEach(p=>{p.phase+=dt*1.4;p.mesh.position.y=p.base.y+Math.sin(p.phase)*.38;p.mesh.position.x=p.base.x+Math.sin(p.phase*.7)*.35;p.mesh.material.opacity=.18+(.14*(.5+.5*Math.sin(p.phase*1.8)))});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);updateBuildingInteraction();const playerGun=player.userData.gun;if(playerGun){const active=now<playerGun.userData.flashUntil;playerGun.userData.muzzleFlash.visible=active;playerGun.userData.muzzleLight.intensity=active?3.8:0;playerGun.userData.recoil=Math.max(0,(playerGun.userData.recoil||0)-dt*7.5);playerGun.position.z=.22+playerGun.userData.recoil*.13;playerGun.rotation.x=-.04-playerGun.userData.recoil*.15;if(!active&&player.userData.arms?.length){player.userData.arms[1].rotation.x=moving?gait*.52:0;player.userData.elbows[1].rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+Math.PI))*.3:0}}renderer.render(scene,camera);if(now%400<20)drawMap()}
 
 // ===== HD WORLD GRAPHICS PASS =====
 // Procedural ground texture, atmospheric sky, foliage details and real-time shadows.
@@ -630,8 +630,15 @@ function townBlocked(x,z){
   const radius=.72;
   return townCollisionBoxes.some(b=>x+radius>b.minX&&x-radius<b.maxX&&z+radius>b.minZ&&z-radius<b.maxZ);
 }
+let isInsideBuilding=false,exteriorPosition=null;
 function movePlayerWithTownCollision(dx,dz){
   const nx=player.position.x+dx,nz=player.position.z+dz;
+  if(isInsideBuilding){
+    // Interior room boundaries; the front doorway is the only exit.
+    if(nx>80.8&&nx<95.2)player.position.x=nx;
+    if(nz>81.8&&nz<98.2)player.position.z=nz;
+    return;
+  }
   if(!townBlocked(nx,player.position.z))player.position.x=nx;
   if(!townBlocked(player.position.x,nz))player.position.z=nz;
 }
@@ -660,7 +667,83 @@ function makeTownBuilding(x,z,index,floors=2){
 [
   [-43,-65,0,2],[-43,-27,1,3],[-43,18,2,2],[-43,64,3,3],
   [4,-65,4,2],[4,64,5,2],[-65,-2,2,2],[-65,46,1,2]
+
 ].forEach((p,i)=>makeTownBuilding(p[0],p[1],i,p[3]));
+
+// ===== ENTERABLE 3D BUILDING INTERIOR =====
+// A furnished walk-in room is placed in a safe interior scene area. Existing
+// exterior town buildings, roads, collision and village progression stay intact.
+const interiorGroup=new THREE.Group();interiorGroup.position.set(88,0,88);scene.add(interiorGroup);
+const roomFloor=new THREE.Mesh(new THREE.BoxGeometry(16,.24,14),new THREE.MeshStandardMaterial({color:0x9b8060,roughness:.92}));roomFloor.position.set(0,.02,0);interiorGroup.add(roomFloor);
+const roomWallMat=new THREE.MeshStandardMaterial({color:0xd9c8a8,roughness:.95});
+const roomTrimMat=new THREE.MeshStandardMaterial({color:0x68452e,roughness:.85});
+function roomBox(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);interiorGroup.add(m);return m}
+roomBox(16,4,.35,roomWallMat,0,2,-7);
+roomBox(.35,4,14,roomWallMat,-8,2,0);roomBox(.35,4,14,roomWallMat,8,2,0);
+// Front wall leaves a wide, clearly visible doorway in the centre.
+roomBox(5.2,4,.35,roomWallMat,-5.4,2,7);roomBox(5.2,4,.35,roomWallMat,5.4,2,7);
+roomBox(5.2,.35,.35,roomTrimMat,0,3.82,7);
+roomBox(1.6,.18,14,roomTrimMat,0,3.95,0); // ceiling beam detail
+// Large windows with wooden frames.
+for(const x of [-5.2,5.2]){
+  roomBox(2.2,1.55,.12,new THREE.MeshStandardMaterial({color:0x5b91a2,metalness:.15,roughness:.25,emissive:0x18333a}),x,2.45,-6.78);
+  roomBox(2.45,.12,.22,roomTrimMat,x,1.62,-6.65);
+  roomBox(2.45,.12,.22,roomTrimMat,x,3.27,-6.65);
+}
+// Sofa, cushions, coffee table, rug and television.
+const sofaMat=new THREE.MeshStandardMaterial({color:0x315b56,roughness:.88});
+roomBox(5.2,.65,1.35,sofaMat,-4,.62,-2.7);roomBox(5.2,1.15,.38,sofaMat,-4,1.15,-3.25);
+for(const x of [-5.8,-4,-2.2])roomBox(1.45,.22,1.05,new THREE.MeshStandardMaterial({color:0xb8a18a}),x,1.05,-2.65);
+roomBox(3.2,.18,1.8,new THREE.MeshStandardMaterial({color:0x805333}),0,.72,-.7);
+for(const x of [-1.25,1.25])roomBox(.12,.68,.12,roomTrimMat,x,.35,-.7);
+roomBox(5.5,.08,3.6,new THREE.MeshStandardMaterial({color:0x9a5943}),-3,.17,-2.2);
+roomBox(3.4,1.9,.18,new THREE.MeshStandardMaterial({color:0x20272b}),0,2.0,-6.55);
+roomBox(3.05,1.55,.05,new THREE.MeshStandardMaterial({color:0x6c9eaa,emissive:0x182b30}),0,2.0,-6.42);
+// Bed and bedside tables on the right side.
+const bedMat=new THREE.MeshStandardMaterial({color:0xeee5d2,roughness:1});
+roomBox(3.4,.48,5.2,roomTrimMat,5, .48,1.4);
+roomBox(3.25,.22,4.9,bedMat,5,.82,1.4);
+roomBox(3.25,.55,1.25,new THREE.MeshStandardMaterial({color:0x66879a}),5,1.05,-.45);
+roomBox(.9,.75,.9,roomTrimMat,2.6,.42,-.5);roomBox(.9,.75,.9,roomTrimMat,7.4,.42,-.5);
+// Kitchen counter, cupboards and a small dining table.
+roomBox(5.2,.85,1.15,new THREE.MeshStandardMaterial({color:0x806044}),-4,.55,5.3);
+roomBox(5.2,.16,1.2,new THREE.MeshStandardMaterial({color:0xd0c9b9}),-4,1.05,5.3);
+for(const x of [-5.7,-4,-2.3])roomBox(1.35,1.1,.12,new THREE.MeshStandardMaterial({color:0x9b744c}),x,2.1,-6.72);
+roomBox(2.2,.16,1.6,roomTrimMat,2.2,.85,4.2);
+for(const x of [1.35,3.05])for(const z of [3.55,4.85])roomBox(.12,.75,.12,roomTrimMat,x,.38,z);
+// Warm ceiling lamp and entrance marker.
+const roomLamp=new THREE.PointLight(0xffd59a,2.2,24);roomLamp.position.set(0,3.5,0);interiorGroup.add(roomLamp);
+const lampShade=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),new THREE.MeshStandardMaterial({color:0xffe3ad,emissive:0xffc56d,emissiveIntensity:.7}));lampShade.position.set(0,3.55,0);interiorGroup.add(lampShade);
+const interiorDoor=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.9,.18),roomTrimMat);interiorDoor.position.set(0,1.45,7.02);interiorGroup.add(interiorDoor);
+interiorGroup.visible=false;
+const buildingInteract=document.createElement("button");
+buildingInteract.textContent="🏠 ENTER BUILDING";
+Object.assign(buildingInteract.style,{position:"fixed",left:"50%",bottom:"178px",transform:"translateX(-50%)",zIndex:"120",display:"none",padding:"13px 20px",border:"2px solid #e8c879",borderRadius:"14px",background:"#183b2c",color:"#fff",fontWeight:"900",fontSize:"14px",boxShadow:"0 5px 18px #0009"});
+document.body.appendChild(buildingInteract);
+function enterTownInterior(){
+  if(isInsideBuilding)return;
+  exteriorPosition=player.position.clone();isInsideBuilding=true;interiorGroup.visible=true;
+  player.position.set(88,0,89.5);player.rotation.y=0;cameraYaw=0;
+  toast("घर के अंदर आ गए! कमरे में घूमकर देखें।");
+}
+function leaveTownInterior(){
+  if(!isInsideBuilding)return;
+  isInsideBuilding=false;interiorGroup.visible=false;
+  player.position.copy(exteriorPosition||new THREE.Vector3(0,0,0));exteriorPosition=null;
+  toast("आप बिल्डिंग के बाहर आ गए।");
+}
+buildingInteract.addEventListener("click",()=>isInsideBuilding?leaveTownInterior():enterTownInterior());
+function updateBuildingInteraction(){
+  if(!gameStarted){buildingInteract.style.display="none";return}
+  if(isInsideBuilding){buildingInteract.textContent="🚪 EXIT BUILDING";buildingInteract.style.display="block";return}
+  let nearest=Infinity;
+  for(const b of townCollisionBoxes){
+    const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
+    nearest=Math.min(nearest,Math.hypot(player.position.x-cx,player.position.z-(cz+b.maxZ-cz+1)));
+  }
+  buildingInteract.textContent="🏠 ENTER BUILDING";
+  buildingInteract.style.display=nearest<13?"block":"none";
+}
 const oakTrunks=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1});
 const oakLeaves=[0x244f2e,0x32683a,0x477b42,0x587f43].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
 function makeLargeOak(x,z,s=1){
