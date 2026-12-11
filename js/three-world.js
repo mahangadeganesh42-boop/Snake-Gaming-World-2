@@ -27,6 +27,61 @@ const river=new THREE.Mesh(new THREE.PlaneGeometry(12,250),mats.water);river.rot
 for(let i=0;i<48;i++){const x=25+Math.sin(i*.43)*6,z=-120+i*5.1;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.7+(i%3)*.25,0),mats.stone);rock.position.set(x,.1,z);scene.add(rock)}
 const path=new THREE.Mesh(new THREE.PlaneGeometry(7,150),new THREE.MeshStandardMaterial({color:0x9b8a67,roughness:1}));path.rotation.x=-Math.PI/2;path.position.set(-16,.015,0);scene.add(path);
 
+const trailMat=new THREE.MeshStandardMaterial({color:0x9b8a67,roughness:1});
+function addTrail(x1,z1,x2,z2,width=4){
+  const dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,len),trailMat);
+  mesh.rotation.set(-Math.PI/2,Math.atan2(dx,dz),0);
+  mesh.position.set((x1+x2)/2,.018,(z1+z2)/2);
+  scene.add(mesh);
+}
+addTrail(-16,0,-48,-38,4.5);
+addTrail(-48,-38,-77,-68,4);
+addTrail(-16,0,4,48,4);
+addTrail(4,48,52,78,4);
+addTrail(-16,0,-48,42,3.5);
+addTrail(-48,42,-75,77,3.5);
+addTrail(4,48,31,88,3.5);
+const mountainPins=[
+  {x:-82,z:-78,r:20,h:30},
+  {x:82,z:-82,r:24,h:36},
+  {x:83,z:78,r:22,h:32},
+  {x:-82,z:82,r:23,h:34}
+];
+const mountainRock=new THREE.MeshStandardMaterial({color:0x656b68,roughness:1});
+const mountainShade=new THREE.MeshStandardMaterial({color:0x505c5b,roughness:1});
+const snowMat=new THREE.MeshStandardMaterial({color:0xe4edf0,roughness:.95});
+function addMountain(pin,index){
+  const group=new THREE.Group();group.position.set(pin.x,0,pin.z);
+  const base=new THREE.Mesh(new THREE.ConeGeometry(pin.r,pin.h,7,3),index%2?mountainRock:mountainShade);
+  base.position.y=pin.h/2;base.rotation.y=index*.71;group.add(base);
+  const shoulder=new THREE.Mesh(new THREE.ConeGeometry(pin.r*.68,pin.h*.72,7,2),mountainRock);
+  shoulder.position.set((index%2?1:-1)*pin.r*.58,pin.h*.32,pin.r*.18);shoulder.rotation.y=index*1.13;group.add(shoulder);
+  const snow=new THREE.Mesh(new THREE.ConeGeometry(pin.r*.31,pin.h*.28,7,2),snowMat);
+  snow.position.y=pin.h*.83;snow.rotation.y=index*.71;group.add(snow);
+  for(let j=0;j<7;j++){
+    const a=j*Math.PI*2/7,rr=pin.r*(.72+(j%3)*.12);
+    const boulder=new THREE.Mesh(new THREE.DodecahedronGeometry(1.2+(j%3)*.55,0),j%2?mountainRock:mountainShade);
+    boulder.position.set(Math.cos(a)*rr,.65,Math.sin(a)*rr);
+    boulder.scale.set(1.5,.8,1.2);group.add(boulder);
+  }
+  scene.add(group);return group;
+}
+mountainPins.forEach(addMountain);
+const waterfallRock=new THREE.Mesh(new THREE.DodecahedronGeometry(8,1),mountainShade);
+waterfallRock.position.set(25,6,-61);waterfallRock.scale.set(1.25,1.2,.7);scene.add(waterfallRock);
+const waterfall=new THREE.Mesh(new THREE.PlaneGeometry(10,11),new THREE.MeshStandardMaterial({color:0x73d7e8,transparent:true,opacity:.82,roughness:.18,metalness:.08,side:THREE.DoubleSide}));
+waterfall.position.set(25,5.6,-56.2);scene.add(waterfall);
+const waterfallPool=new THREE.Mesh(new THREE.CircleGeometry(7,24),new THREE.MeshStandardMaterial({color:0x36a8bc,transparent:true,opacity:.78,roughness:.22}));
+waterfallPool.rotation.x=-Math.PI/2;waterfallPool.position.set(25,.06,-52);scene.add(waterfallPool);
+const waterfallMist=[];
+for(let i=0;i<18;i++){
+  const mist=new THREE.Mesh(new THREE.SphereGeometry(.16+(i%3)*.08,7,6),new THREE.MeshBasicMaterial({color:0xc9f5f7,transparent:true,opacity:.3}));
+  mist.position.set(20+Math.sin(i*2.1)*4,.6+(i%5)*.3,-51+Math.cos(i*1.7)*3);
+  scene.add(mist);waterfallMist.push({mesh:mist,base:mist.position.clone(),phase:i*.8});
+}
+
+
 function makePerson(shirtColor=0x273c55,profile="male"){
   // Original stylized-realistic village human. Profiles vary age, proportions, hair and clothing.
   const g=new THREE.Group(),body=new THREE.Group();g.add(body);
@@ -216,7 +271,7 @@ function drawMap(){
   x.fillStyle="#d4d0c8";mice.forEach(m=>{x.beginPath();x.arc(px(m.mesh.position.x),pz(m.mesh.position.z),2.2,0,Math.PI*2);x.fill()});
   x.fillStyle="#72d98a";villageNPCs.forEach(n=>{x.fillRect(px(n.mesh.position.x)-1.5,pz(n.mesh.position.z)-1.5,3,3)});
   if(houseBuilt){x.fillStyle="#e8e1c7";x.fillRect(px(-9)-3,pz(-10)-3,6,6)}
-  x.fillStyle="#ffcf55";x.beginPath();x.arc(px(player.position.x),pz(player.position.z),4,0,Math.PI*2);x.fill();
+  x.fillStyle="#9aa5a5";mountainPins.forEach(p=>{x.beginPath();x.moveTo(px(p.x),pz(p.z)-3);x.lineTo(px(p.x)-3,pz(p.z)+2);x.lineTo(px(p.x)+3,pz(p.z)+2);x.closePath();x.fill()});x.fillStyle="#65dce8";x.fillRect(px(25)-2,pz(-52)-2,4,4);x.fillStyle="#ffcf55";x.beginPath();x.arc(px(player.position.x),pz(player.position.z),4,0,Math.PI*2);x.fill();
   x.strokeStyle="#fff";x.lineWidth=1.5;x.beginPath();x.moveTo(px(player.position.x),pz(player.position.z));x.lineTo(px(player.position.x)-Math.sin(cameraYaw)*8,pz(player.position.z)-Math.cos(cameraYaw)*8);x.stroke();
 }
 // ===== SNAKE WORLD VILLAGE NPC SYSTEM =====
@@ -320,7 +375,7 @@ function updateVillageNPCs(dt){
   if(closest)talkButton.textContent="💬 "+closest.data.name+" से बात करें";
 }
 
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*(crouching?2.4:sprinting?8.2:5.1));player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*(crouching?2.4:sprinting?8.2:5.1));player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}waterfallMist.forEach(p=>{p.phase+=dt*1.4;p.mesh.position.y=p.base.y+Math.sin(p.phase)*.38;p.mesh.position.x=p.base.x+Math.sin(p.phase*.7)*.35;p.mesh.material.opacity=.18+(.14*(.5+.5*Math.sin(p.phase*1.8)))});mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
 
 
