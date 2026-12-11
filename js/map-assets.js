@@ -9,7 +9,6 @@ export function setMapAssetLevel(level) {
 }
 
 const WORLD_ASSETS = [
-  { file: "suburban-house.glb", kind: "building", position: [-69, 0, 24], height: 10, rotation: 0 },
   { file: "commercial-building-a.glb", kind: "building", position: [-70, 0, 76], height: 15, rotation: 0, level: 1 },
   { file: "commercial-building-f.glb", kind: "building", position: [70, 0, 76], height: 17, rotation: Math.PI, level: 2 },
   { file: "commercial-building-j.glb", kind: "building", position: [-70, 0, -76], height: 19, rotation: 0, level: 3 },
