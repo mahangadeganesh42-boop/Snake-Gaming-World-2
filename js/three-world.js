@@ -62,23 +62,29 @@ function makePerson(shirtColor=0x273c55,profile="male"){
     const glasses=new THREE.MeshStandardMaterial({color:0x343a39,metalness:.5,roughness:.4});
     for(const x of [-.1,.1])add(new THREE.TorusGeometry(.07,.012,6,14),glasses,head,x,.34,.29,1,.8,1);
   }
-  const limbs=[];
+  const limbs=[],arms=[],elbows=[],legs=[],knees=[];
   for(const side of [-1,1]){
+    // Shoulder and elbow joints: the hand follows the forearm instead of swinging as one rigid stick.
     const shoulder=new THREE.Group();shoulder.position.set(side*.43,1.88,0);body.add(shoulder);
     add(new THREE.SphereGeometry(.155,12,10),shirt,shoulder,0,0,0);
-    add(new THREE.CapsuleGeometry(.115,.38,5,10),shirt,shoulder,0,-.28,0);
-    add(new THREE.CapsuleGeometry(.105,.28,5,10),skin,shoulder,0,-.62,.015);
-    add(new THREE.SphereGeometry(.105,12,10),skin,shoulder,0,-.79,.035);
-    limbs.push(shoulder);
+    add(new THREE.CapsuleGeometry(.112,.34,6,10),shirt,shoulder,0,-.23,0);
+    const elbow=new THREE.Group();elbow.position.set(0,-.43,0);shoulder.add(elbow);
+    add(new THREE.SphereGeometry(.085,10,8),skin,elbow,0,0,0);
+    add(new THREE.CapsuleGeometry(.092,.3,6,10),skin,elbow,0,-.19,.015);
+    add(new THREE.SphereGeometry(.105,12,10),skin,elbow,0,-.39,.035);
+    arms.push(shoulder);elbows.push(elbow);limbs.push(shoulder);
+    // Separate knee joint gives the foot a real lift and trailing phase.
     const hip=new THREE.Group();hip.position.set(side*.19,1.02,0);body.add(hip);
-    add(new THREE.CapsuleGeometry(female?.15:.17,.48,5,10),pants,hip,0,-.34,0,1,1,1);
-    add(new THREE.CapsuleGeometry(.115,.2,5,10),pants,hip,0,-.68,0);
-    add(new THREE.BoxGeometry(.27,.14,.4),boot,hip,0,-.83,.08);
-    limbs.push(hip);
+    add(new THREE.CapsuleGeometry(female?.15:.17,.4,6,10),pants,hip,0,-.27,0,1,1,1);
+    const knee=new THREE.Group();knee.position.set(0,-.49,0);hip.add(knee);
+    add(new THREE.SphereGeometry(.105,10,8),pants,knee,0,0,0);
+    add(new THREE.CapsuleGeometry(.105,.27,6,10),pants,knee,0,-.19,0);
+    add(new THREE.BoxGeometry(.27,.14,.4),boot,knee,0,-.39,.09);
+    legs.push(hip);knees.push(knee);limbs.push(hip);
   }
   g.scale.setScalar(scale);
   if(elder)body.rotation.x=-.045;
-  g.userData.limbs=limbs;g.userData.body=body;g.userData.head=head;g.userData.mouth=mouth;g.userData.profile=profile;
+  g.userData.limbs=limbs;g.userData.arms=arms;g.userData.elbows=elbows;g.userData.legs=legs;g.userData.knees=knees;g.userData.body=body;g.userData.head=head;g.userData.mouth=mouth;g.userData.profile=profile;
   return g;
 }
 let player=makePerson();scene.add(player);player.position.set(0,0,0);
@@ -202,13 +208,14 @@ function updateVillageNPCs(dt){
     }
     n.phase+=dt*(walking?8:1.4);
     n.mesh.position.y=walking?Math.abs(Math.sin(n.phase*2))*.035:Math.sin(n.phase)*.012;
-    n.mesh.userData.limbs.forEach((limb,j)=>{
-      const swing=walking?Math.sin(n.phase+(j%2)*Math.PI):0;
-      limb.rotation.x=swing*(j%2===0?.62:.48);
-      if(j%2===0)limb.rotation.z=walking?Math.sin(n.phase+(j===0?0:Math.PI))*.045:0;
-    });
-    n.mesh.userData.body.rotation.z=walking?Math.sin(n.phase)*.035:Math.sin(n.phase*.5)*.012;
-    n.mesh.userData.head.rotation.x=walking?Math.sin(n.phase*2)*.025:0;
+    const gait=walking?Math.sin(n.phase):0;
+    n.mesh.userData.arms.forEach((arm,j)=>{arm.rotation.x=gait*(j===0?.48:-.48);arm.rotation.z=walking?Math.sin(n.phase+(j===0?0:Math.PI))*.025:0});
+    n.mesh.userData.elbows.forEach((elbow,j)=>{elbow.rotation.x=walking?-.12-Math.max(0,Math.sin(n.phase+(j===0?0:Math.PI)))*.28:0});
+    n.mesh.userData.legs.forEach((leg,j)=>{leg.rotation.x=gait*(j===0?-.58:.58)});
+    n.mesh.userData.knees.forEach((knee,j)=>{knee.rotation.x=walking?Math.max(0,Math.sin(n.phase+(j===0?0:Math.PI)))*.72:0});
+    n.mesh.userData.body.rotation.z=walking?Math.sin(n.phase)*.012:0;
+    n.mesh.userData.body.rotation.x=walking?Math.abs(gait)*.012:0;
+    n.mesh.userData.head.rotation.x=0;
     if(n.talkingUntil>performance.now()){
       n.mesh.userData.mouth.scale.y=.8+Math.abs(Math.sin(performance.now()*.018))*.9;
       n.mesh.userData.head.rotation.y=Math.sin(performance.now()*.003)*.07;
@@ -221,7 +228,7 @@ function updateVillageNPCs(dt){
   if(closest)talkButton.textContent="💬 "+closest.data.name+" से बात करें";
 }
 
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=moving?Math.abs(Math.sin(walkTime*2))*.055:0;player.userData.limbs.forEach((m,i)=>{const swing=moving?Math.sin(walkTime+(i%2)*Math.PI):0;m.rotation.x=swing*(i%2===0?.72:.5);if(i%2===0)m.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.05:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.035:Math.sin(now*.0015)*.008;player.userData.head.rotation.x=moving?Math.sin(walkTime*2)*.025:0;if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*5.1);player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;const gait=moving?Math.sin(walkTime):0;player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
 
 
