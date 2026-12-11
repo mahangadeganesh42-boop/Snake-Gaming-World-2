@@ -226,3 +226,44 @@ $("pickElena").onclick=()=>{selectedCharacter="Elena";$("pickElena").classList.a
 const joy=$("joy"),knob=$("knob");let joyId=null;function joyMove(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=r.width*.34,d=Math.hypot(dx,dy);if(d>max){dx=dx/d*max;dy=dy/d*max}knob.style.left=(50+dx/r.width*100)+"%";knob.style.top=(50+dy/r.height*100)+"%";moveX=dx/max;moveY=dy/max}joy.onpointerdown=e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);joyMove(e)};joy.onpointermove=e=>{if(e.pointerId===joyId)joyMove(e)};function joyEnd(){joyId=null;moveX=moveY=0;knob.style.left="50%";knob.style.top="50%"}joy.onpointerup=joy.onpointercancel=joyEnd;
 let drag=null;renderer.domElement.addEventListener("pointerdown",e=>{if(e.clientX<innerWidth*.55&&e.clientY>innerHeight*.25)return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener("pointermove",e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;yaw-=dx*.006;pitch=THREE.MathUtils.clamp(pitch+dy*.003,-.12,.45);drag.x=e.clientX;drag.y=e.clientY});renderer.domElement.addEventListener("pointerup",()=>drag=null);renderer.domElement.addEventListener("pointercancel",()=>drag=null);
 addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+/* Custom mobile control layout: drag, resize, save and reset. */
+(()=>{
+ const hud=$("hud"),panel=$("layoutPanel"),edit=$("customizeControls"),joyControl=$("joy"),actionButtons=[...document.querySelectorAll(".actions .act")],controls=[joyControl,...actionButtons];
+ let scale=1,editing=false,activeDrag=null;
+ const key="battlefield-control-layout-v1";
+ const setSize=()=>{hud.style.setProperty("--control-scale",String(scale));$("layoutSize").textContent="Button size: "+Math.round(scale*100)+"%";};
+ const save=()=>{const rect=hud.getBoundingClientRect(),data={scale,items:{}};for(const el of controls){const r=el.getBoundingClientRect();data.items[el.id]={x:(r.left-rect.left)/rect.width,y:(r.top-rect.top)/rect.height};}try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}};
+ const apply=(data)=>{if(!data)return;scale=Math.max(.72,Math.min(1.35,Number(data.scale)||1));setSize();const rect=hud.getBoundingClientRect();for(const el of controls){const p=data.items&&data.items[el.id];if(!p)continue;el.style.left=(Math.max(0,Math.min(1,p.x))*rect.width)+"px";el.style.top=(Math.max(0,Math.min(1,p.y))*rect.height)+"px";el.style.right="auto";el.style.bottom="auto";}};
+ const load=()=>{try{const raw=localStorage.getItem(key);if(raw)apply(JSON.parse(raw));}catch(e){}};
+ const reset=()=>{scale=1;setSize();for(const el of controls){el.style.left="";el.style.top="";el.style.right="";el.style.bottom="";el.style.position="";}try{localStorage.removeItem(key);}catch(e){}};
+ const open=()=>{editing=true;hud.classList.add("layout-edit");panel.style.display="flex";edit.textContent="EDITING...";toast("DRAG BUTTONS TO MOVE");};
+ const close=()=>{editing=false;activeDrag=null;hud.classList.remove("layout-edit");panel.style.display="none";edit.textContent="EDIT BUTTONS";};
+ edit.addEventListener("click",()=>editing?close():open());
+ $("layoutClose").addEventListener("click",close);
+ $("layoutSave").addEventListener("click",()=>{save();close();toast("BUTTON LAYOUT SAVED");});
+ $("layoutReset").addEventListener("click",()=>{reset();toast("DEFAULT LAYOUT RESTORED");});
+ $("sizeUp").addEventListener("click",()=>{scale=Math.min(1.35,scale+.08);setSize();});
+ $("sizeDown").addEventListener("click",()=>{scale=Math.max(.72,scale-.08);setSize();});
+ for(const el of controls){
+  el.addEventListener("pointerdown",e=>{
+   if(!editing)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   const rect=hud.getBoundingClientRect(),r=el.getBoundingClientRect();
+   if(!el.style.position) {el.style.left=(r.left-rect.left)+"px";el.style.top=(r.top-rect.top)+"px";el.style.right="auto";el.style.bottom="auto";}
+   activeDrag={el,id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top};
+   try{el.setPointerCapture(e.pointerId);}catch(err){}
+  },true);
+  el.addEventListener("pointermove",e=>{
+   if(!editing||!activeDrag||activeDrag.id!==e.pointerId||activeDrag.el!==el)return;
+   e.preventDefault();const rect=hud.getBoundingClientRect(),r=el.getBoundingClientRect();
+   const x=Math.max(0,Math.min(rect.width-r.width,e.clientX-rect.left-activeDrag.dx));
+   const y=Math.max(0,Math.min(rect.height-r.height,e.clientY-rect.top-activeDrag.dy));
+   el.style.left=x+"px";el.style.top=y+"px";el.style.right="auto";el.style.bottom="auto";
+  },true);
+  const end=e=>{if(activeDrag&&activeDrag.el===el&&activeDrag.id===e.pointerId)activeDrag=null;};
+  el.addEventListener("pointerup",end,true);el.addEventListener("pointercancel",end,true);
+ }
+ load();setSize();
+ addEventListener("resize",()=>{if(!editing){try{const raw=localStorage.getItem(key);if(raw)apply(JSON.parse(raw));}catch(e){}}});
+})();
