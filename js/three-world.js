@@ -21,7 +21,7 @@ function makePerson(shirtColor=0x273c55,profile="male"){
   // Original stylized-realistic village human. Profiles vary age, proportions, hair and clothing.
   const g=new THREE.Group(),body=new THREE.Group();g.add(body);
   const female=profile==="female",child=profile==="child",elder=profile==="elder";
-  const scale=child?.72:elder?.96:1;
+  const scale=child ? .72 : elder ? .96 : 1;
   const shirt=new THREE.MeshStandardMaterial({color:shirtColor,roughness:.88});
   const pants=new THREE.MeshStandardMaterial({color:female?0x493c48:0x292e31,roughness:.94});
   const vest=new THREE.MeshStandardMaterial({color:elder?0x655c4a:0x3b4940,roughness:.92});
