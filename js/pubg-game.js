@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { applyOriginalRealisticAssets, enhanceCharacterMaterials } from "./realistic-assets.js";
+import { loadOriginalMapAssets } from "./map-assets.js";
 
 const $=id=>document.getElementById(id);
 const root=$("world"),loader=new GLTFLoader();
@@ -107,6 +108,7 @@ for(let i=0;i<24;i++){const x=((i*37)%110)-55,z=((i*61)%130)-65;if(Math.abs(x)<1
 for(let i=0;i<115;i++){const x=((i*71)%178)-89,z=((i*43)%178)-89;if(Math.abs(x)<11||Math.abs(z)<9)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.16,0),mat(i%2?0x686b5b:0x777563));rock.position.set(x,.25+(i%3)*.05,z);rock.rotation.set(i*.3,i*.7,i*.2);worldObstacles.push({x,z,r:.48+(i%4)*.16,type:"rock"});rock.castShadow=true;rock.receiveShadow=true;scene.add(rock)}
 for(let i=0;i<160;i++){const x=((i*29)%190)-95,z=((i*53)%190)-95;if(Math.abs(x)<9||Math.abs(z)<8)continue;const tuft=new THREE.Group();tuft.position.set(x,0,z);for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.55,4),mat(k%2?0x78904c:0x8a9953));blade.position.set((k-1)*.09,.25,0);blade.rotation.z=(k-1)*.22;tuft.add(blade)}scene.add(tuft)}
 applyOriginalRealisticAssets(scene,renderer);
+if(!fallback2D)loadOriginalMapAssets(scene,loader,({loaded,failed})=>{if(loaded)console.info(`Loaded ${loaded} original CC0 map assets${failed?`; ${failed} skipped`:""}`)}).catch(err=>console.warn("Optional world assets unavailable:",err));
 const fallbackMat=mat(0x354d3c);
 function insideHouse(x,z,h){return Math.abs(x-h.x)<h.w/2-.35&&Math.abs(z-h.z)<h.d/2-.35}
 function nearHouseOpening(x,z,h){const front=h.z+h.d/2;const atDoor=Math.abs(x-h.x)<h.doorHalf+.18&&Math.abs(z-front)<1.25;const atWindow=Math.abs(z-h.z)<h.windowHalf+.18&&(Math.abs(x-(h.x-h.w/2))<1.15||Math.abs(x-(h.x+h.w/2))<1.15);return atDoor||atWindow}
