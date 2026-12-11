@@ -50,6 +50,11 @@ for (const pack of packs) {
 // The files are bundled into the APK, so gameplay does not depend on a live CDN.
 const worldAssets = [
   ["assets/buildings/k-city-suburban-building-type-a.glb", "public/models/world/suburban-house.glb"],
+  ["assets/buildings/k-city-commercial-building-a.glb", "public/models/world/commercial-building-a.glb"],
+  ["assets/buildings/k-city-commercial-building-f.glb", "public/models/world/commercial-building-f.glb"],
+  ["assets/buildings/k-city-commercial-building-j.glb", "public/models/world/commercial-building-j.glb"],
+  ["assets/buildings/k-city-industrial-building-a.glb", "public/models/world/industrial-building-a.glb"],
+  ["assets/buildings/k-city-industrial-building-c.glb", "public/models/world/industrial-building-c.glb"],
   ["assets/buildings/k-city-industrial-building-h.glb", "public/models/world/industrial-building.glb"],
   ["assets/nature/k-nature-tree-oak.glb", "public/models/world/tree-oak.glb"],
   ["assets/nature/k-nature-tree-pinetalla.glb", "public/models/world/tree-pine.glb"],
