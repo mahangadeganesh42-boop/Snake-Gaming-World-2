@@ -167,7 +167,7 @@ if(houseBuilt)buildHouse();
 function save(){for(const [k,v] of Object.entries({snakeWorldCoins:coins,snakeWorldLevel:level,snakeWorldApples:apples,snakeWorldMice:miceCaught,snakeWorldHouse:houseBuilt,snakeWorldLevelApples:collectedThisLevel,snakeWorldLevelMice:caughtThisLevel}))localStorage.setItem(k,String(v))}
 function toast(t){const el=$("toast");el.textContent=t;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",2100)}
 function ui(){ $("level").textContent=level;$("coins").textContent=coins;$("apples").textContent=collectedThisLevel+"/10";$("health").textContent=health;$("missionTitle").textContent="LEVEL "+level+" • "+(level===1?"जंगल की सफाई":"गाँव का विकास");$("missionText").textContent="10 सेब इकट्ठा करो ("+collectedThisLevel+"/10), 3 चूहे पकड़ो ("+caughtThisLevel+"/3)।";$("progress").style.width=Math.min(100,(collectedThisLevel/10+caughtThisLevel/3)*50)+"%"}
-function completeLevel(){coins+=level*25;level++;collectedThisLevel=0;caughtThisLevel=0;save();ui();toast("LEVEL UNLOCKED! +"+(level-1)*25+" COINS");if(level===2&&!houseBuilt)toast("अब BUILD दबाकर 100 कॉइन में घर बनाओ।")}
+function completeLevel(){coins+=level*25;level++;collectedThisLevel=0;caughtThisLevel=0;syncEnemyWave();save();ui();toast("LEVEL UNLOCKED! +"+(level-1)*25+" COINS • दुश्मन बढ़ गए!");if(level===2&&!houseBuilt)toast("अब BUILD दबाकर 100 कॉइन में घर बनाओ।")}
 function nearbyApple(){let best=-1,d=3.2;applePositions.forEach((p,i)=>{const n=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(n<d){d=n;best=i}});if(best<0){toast("सेब के पास जाओ");return}const p=applePositions.splice(best,1)[0];scene.remove(p.mesh);appleMeshes.splice(best,1);apples++;collectedThisLevel++;if(collectedThisLevel===10){coins+=25;toast("10 सेब पूरे! +25 कॉइन")}else toast("सेब मिला!");addApple((Math.random()-.5)*42,(Math.random()-.5)*42);save();ui();if(collectedThisLevel>=10&&caughtThisLevel>=3)completeLevel()}
 function catchMouse(){let best=-1,d=3.8;mice.forEach((m,i)=>{const n=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(n<d){d=n;best=i}});if(best<0){toast("चूहे के पास जाओ");return}scene.remove(mice[best].mesh);mice.splice(best,1);miceCaught++;caughtThisLevel++;coins+=5;addMouse((Math.random()-.5)*46,(Math.random()-.5)*46);save();ui();toast("चूहा पकड़ा! +5 कॉइन");if(collectedThisLevel>=10&&caughtThisLevel>=3)completeLevel()}
 function build(){if(houseBuilt){toast("आपका घर पहले से बना है");return}if(level<2){toast("घर बनाने के लिए Level 2 पूरा करो");return}if(coins<100){toast("घर के लिए 100 कॉइन चाहिए");return}coins-=100;houseBuilt=true;buildHouse();save();ui();toast("घर बन गया! आपका पहला घर 🏡")}
@@ -380,7 +380,16 @@ function updateVillageNPCs(dt){
 // ===== FOREST ENEMY AI & NON-GRAPHIC COMBAT =====
 const forestEnemies=[];
 const enemySpawns=[[-42,-18],[38,-35],[-54,36],[56,42],[4,76]];
-let attackCooldown=0;
+let attackCooldown=0,playerShootCooldown=0;
+const enemyBullets=[],playerBullets=[];
+const enemyBulletGeometry=new THREE.SphereGeometry(.14,10,8),playerBulletGeometry=new THREE.SphereGeometry(.12,10,8);
+const enemyBulletMaterial=new THREE.MeshBasicMaterial({color:0xff673d}),playerBulletMaterial=new THREE.MeshBasicMaterial({color:0x54e8ff});
+function makeGun(){const gun=new THREE.Group();const dark=new THREE.MeshStandardMaterial({color:0x202a2b,metalness:.65,roughness:.35}),wood=new THREE.MeshStandardMaterial({color:0x68452b,roughness:.8});const body=new THREE.Mesh(new THREE.BoxGeometry(.16,.17,.62),dark);gun.add(body);const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.48,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.z=-.48;gun.add(barrel);const stock=new THREE.Mesh(new THREE.BoxGeometry(.13,.14,.28),wood);stock.position.z=.39;gun.add(stock);const sight=new THREE.Mesh(new THREE.BoxGeometry(.045,.08,.08),dark);sight.position.y=.11;gun.add(sight);gun.position.set(.39,1.48,.22);gun.rotation.x=-.04;return gun}
+function attachGun(mesh){if(mesh&&!mesh.userData.gun){mesh.add(makeGun());mesh.userData.gun=true}}
+function addBullet(list,material,geometry,position,direction,speed,damage,life=2.6){const mesh=new THREE.Mesh(geometry,material);mesh.position.copy(position);scene.add(mesh);list.push({mesh,velocity:direction.clone().normalize().multiplyScalar(speed),damage,life})}
+function defeatEnemy(e){if(e.dead)return;e.dead=true;e.respawnAt=performance.now()+9000;scene.remove(e.mesh);coins+=20;save();ui();toast("दुश्मन पर जीत! +20 कॉइन 🪙");speakHindi("शाबाश! आपने दुश्मन को हरा दिया।")}
+function firePlayerGun(){if(!gameStarted||playerShootCooldown>0)return;playerShootCooldown=.32;const target=nearestEnemy(60);const origin=player.position.clone().add(new THREE.Vector3(0,1.55,0));let direction;if(target){direction=target.enemy.mesh.position.clone().add(new THREE.Vector3(0,1.35,0)).sub(origin)}else direction=new THREE.Vector3(-Math.sin(cameraYaw),.015,-Math.cos(cameraYaw));addBullet(playerBullets,playerBulletMaterial,playerBulletGeometry,origin,direction,48,42,2.2);soundNote(180,.07,"square",.025)}
+function updateBullets(dt){playerShootCooldown=Math.max(0,playerShootCooldown-dt);for(let i=playerBullets.length-1;i>=0;i--){const b=playerBullets[i];b.life-=dt;b.mesh.position.addScaledVector(b.velocity,dt);let hit=null;for(const e of forestEnemies){if(!e.dead&&b.mesh.position.distanceTo(e.mesh.position.clone().add(new THREE.Vector3(0,1.25,0)))<1.05){hit=e;break}}if(hit){hit.hp=Math.max(0,hit.hp-b.damage);if(hit.hp<=0)defeatEnemy(hit);scene.remove(b.mesh);playerBullets.splice(i,1)}else if(b.life<=0){scene.remove(b.mesh);playerBullets.splice(i,1)}}for(let i=enemyBullets.length-1;i>=0;i--){const b=enemyBullets[i];b.life-=dt;b.mesh.position.addScaledVector(b.velocity,dt);if(b.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0,1.2,0)))<1.05){health=Math.max(0,health-b.damage);ui();toast("दुश्मन की गोली लगी! Health -"+b.damage);soundNote(90,.12,"sawtooth",.03);if(health<=0){health=100;player.position.set(0,0,0);coins=Math.max(0,coins-15);save();ui();toast("आप घायल हुए! सुरक्षित स्थान पर लौटे • 15 कॉइन कम")}scene.remove(b.mesh);enemyBullets.splice(i,1)}else if(b.life<=0){scene.remove(b.mesh);enemyBullets.splice(i,1)}}}
 const enemyStatus=document.createElement("div");
 enemyStatus.id="enemyStatus";
 Object.assign(enemyStatus.style,{position:"fixed",left:"50%",top:"112px",transform:"translateX(-50%)",zIndex:"4",display:"none",padding:"7px 12px",borderRadius:"10px",background:"#351714dd",border:"1px solid #e58c70",color:"#fff",fontSize:"11px",fontWeight:"900",textAlign:"center",pointerEvents:"none",minWidth:"150px"});
@@ -431,18 +440,19 @@ function replaceEnemyWithGLB(enemy,index){
   if(!template||enemy.dead)return;
   if(enemy.mesh)scene.remove(enemy.mesh);
   const visual=makeEnemyGLB(template,enemy.mesh?.position.x??enemy.x,enemy.mesh?.position.z??enemy.z,index);
-  enemy.mesh=visual.root;enemy.mixer=visual.mixer;enemy.actions=visual.actions;enemy.state=visual.state;
+  enemy.mesh=visual.root;enemy.mixer=visual.mixer;enemy.actions=visual.actions;enemy.state=visual.state;attachGun(enemy.mesh);
   scene.add(enemy.mesh);
 }
 function spawnEnemy(x,z,index){
   const modelId=index%2===0?"marcus":"elena";
   const mesh=makePerson(0x542b25,"male");
-  mesh.scale.setScalar(.96);mesh.position.set(x,0,z);mesh.userData.enemy=true;scene.add(mesh);
-  const enemy={mesh,x,z,hp:100,maxHp:100,attackWait:1+Math.random(),phase:Math.random()*6,respawnAt:0,dead:false,modelId,mixer:null,actions:null,state:"idle"};
-  forestEnemies.push(enemy);
-  prepareEnemyTemplate(modelId);
+  mesh.scale.setScalar(.96);mesh.position.set(x,0,z);mesh.userData.enemy=true;attachGun(mesh);scene.add(mesh);
+  const maxHp=100+Math.min(180,(level-1)*18);
+  const enemy={mesh,x,z,hp:maxHp,maxHp,attackWait:.8+Math.random(),shootWait:1+Math.random(),phase:Math.random()*6,respawnAt:0,dead:false,modelId,mixer:null,actions:null,state:"idle"};
+  forestEnemies.push(enemy);prepareEnemyTemplate(modelId);
 }
-enemySpawns.forEach(([x,z],index)=>spawnEnemy(x,z,index));
+function syncEnemyWave(){const target=Math.min(25,5+(level-1)*2);forestEnemies.forEach(e=>{e.maxHp=100+Math.min(180,(level-1)*18);e.hp=Math.min(e.maxHp,e.hp+(level>1?18:0))});for(let i=forestEnemies.length;i<target;i++){const a=i*2.399,r=34+(i%5)*9;spawnEnemy(THREE.MathUtils.clamp(Math.cos(a)*r,-92,92),THREE.MathUtils.clamp(Math.sin(a)*r,-100,100),i)}}
+enemySpawns.forEach(([x,z],index)=>spawnEnemy(x,z,index));syncEnemyWave();
 function nearestEnemy(maxDistance=Infinity){
   let best=null,dist=maxDistance;
   for(const enemy of forestEnemies){if(enemy.dead)continue;const d=Math.hypot(player.position.x-enemy.mesh.position.x,player.position.z-enemy.mesh.position.z);if(d<dist){dist=d;best=enemy}}
@@ -459,19 +469,16 @@ function enemyAttack(){
   setEnemyAnimation(e,"attack");
   player.userData.arms?.forEach((arm,i)=>{arm.rotation.x=i===0?-1.05:-.35});
   soundNote(145,.12,"square",.045);
-  if(e.hp<=0){
-    e.dead=true;e.respawnAt=performance.now()+9000;scene.remove(e.mesh);
-    coins+=20;save();ui();toast("दुश्मन पर जीत! +20 कॉइन 🪙");
-    speakHindi("शाबाश! आपने दुश्मन को हरा दिया।");
-  }else toast("वार सफल! दुश्मन की ताकत "+e.hp+"%");
+  if(e.hp<=0)defeatEnemy(e);else toast("वार सफल! दुश्मन की ताकत "+e.hp+"%");
 }
 $("fight").addEventListener("click",enemyAttack);
+$("shoot").addEventListener("click",firePlayerGun);
 function updateEnemies(dt,now){
-  attackCooldown=Math.max(0,attackCooldown-dt);
+  attackCooldown=Math.max(0,attackCooldown-dt);updateBullets(dt);
   let closest=null,closestDistance=14;
   forestEnemies.forEach(e=>{
     if(e.dead){
-      if(now>=e.respawnAt){e.dead=false;e.hp=e.maxHp;e.attackWait=1+Math.random();if(enemyTemplates[e.modelId])replaceEnemyWithGLB(e,forestEnemies.indexOf(e));else{e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;scene.add(e.mesh)}}
+      if(now>=e.respawnAt){e.dead=false;e.hp=e.maxHp;e.attackWait=.8+Math.random();e.shootWait=1+Math.random();if(enemyTemplates[e.modelId])replaceEnemyWithGLB(e,forestEnemies.indexOf(e));else{e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;attachGun(e.mesh);scene.add(e.mesh)}}
       return;
     }
     const dx=player.position.x-e.mesh.position.x,dz=player.position.z-e.mesh.position.z,d=Math.hypot(dx,dz);
@@ -479,8 +486,8 @@ function updateEnemies(dt,now){
     if(chasing&&d>.001){e.mesh.position.x+=(dx/d)*dt*1.55;e.mesh.position.z+=(dz/d)*dt*1.55;e.mesh.rotation.y=Math.atan2(dx,dz)}
     e.phase+=dt*(chasing?8:1.5);
     const gait=chasing?Math.sin(e.phase):0;
-    e.mesh.userData.arms.forEach((arm,i)=>{arm.rotation.x=chasing?gait*(i===0?.48:-.48):0});
-    e.mesh.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.58:.58)});
+    if(!e.mesh.userData.isGLB){e.mesh.userData.arms?.forEach((arm,i)=>{arm.rotation.x=chasing?gait*(i===0?.48:-.48):0});e.mesh.userData.legs?.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.58:.58)})}else if(e.mixer)e.mixer.update(dt);
+    if(gameStarted&&d>5.5&&d<32){e.shootWait-=dt;if(e.shootWait<=0){const origin=e.mesh.position.clone().add(new THREE.Vector3(0,1.55,0));const aim=player.position.clone().add(new THREE.Vector3(0,1.2,0)).sub(origin);addBullet(enemyBullets,enemyBulletMaterial,enemyBulletGeometry,origin,aim,15+Math.min(7,level*.5),Math.min(20,6+level),3.4);e.shootWait=Math.max(.72,2.35-level*.11)+Math.random()*.45}}
     if(gameStarted&&d<2.25){
       e.attackWait-=dt;
       if(e.attackWait<=0){health=Math.max(0,health-8);e.attackWait=1.25;ui();toast("दुश्मन ने हमला किया! Health -8");soundNote(90,.18,"sawtooth",.035);
