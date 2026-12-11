@@ -714,7 +714,7 @@ for(const x of [1.35,3.05])for(const z of [3.55,4.85])roomBox(.12,.75,.12,roomTr
 // Warm ceiling lamp and entrance marker.
 const roomLamp=new THREE.PointLight(0xffd59a,2.2,24);roomLamp.position.set(0,3.5,0);interiorGroup.add(roomLamp);
 const lampShade=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),new THREE.MeshStandardMaterial({color:0xffe3ad,emissive:0xffc56d,emissiveIntensity:.7}));lampShade.position.set(0,3.55,0);interiorGroup.add(lampShade);
-const interiorDoor=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.9,.18),roomTrimMat);interiorDoor.position.set(0,1.45,7.02);interiorGroup.add(interiorDoor);
+const interiorDoor=new THREE.Mesh(new THREE.BoxGeometry(2.4,2.9,.18),roomTrimMat);interiorDoor.position.set(1.35,1.45,7.02);interiorGroup.add(interiorDoor);
 interiorGroup.visible=false;
 const buildingInteract=document.createElement("button");
 buildingInteract.textContent="🏠 ENTER BUILDING";
@@ -739,7 +739,7 @@ function updateBuildingInteraction(){
   let nearest=Infinity;
   for(const b of townCollisionBoxes){
     const cx=(b.minX+b.maxX)/2,cz=(b.minZ+b.maxZ)/2;
-    nearest=Math.min(nearest,Math.hypot(player.position.x-cx,player.position.z-(cz+b.maxZ-cz+1)));
+    const front=b.maxZ+1,back=b.minZ-1;nearest=Math.min(nearest,Math.hypot(player.position.x-cx,player.position.z-front),Math.hypot(player.position.x-cx,player.position.z-back));
   }
   buildingInteract.textContent="🏠 ENTER BUILDING";
   buildingInteract.style.display=nearest<13?"block":"none";
