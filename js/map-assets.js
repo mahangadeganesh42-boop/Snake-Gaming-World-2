@@ -1,0 +1,65 @@
+import * as THREE from "three";
+
+// CC0 GLB map assets, downloaded and bundled by scripts/extract-game-packs.mjs.
+const WORLD_ASSETS = [
+  { file: "suburban-house.glb", kind: "building", position: [-69, 0, 24], height: 10, rotation: 0 },
+  { file: "industrial-building.glb", kind: "building", position: [70, 0, -24], height: 11, rotation: Math.PI },
+  { file: "tree-oak.glb", kind: "tree", position: [-58, 0, -52], height: 8 },
+  { file: "tree-pine.glb", kind: "tree", position: [-76, 0, -43], height: 9 },
+  { file: "tree-common.glb", kind: "tree", position: [-65, 0, 53], height: 8 },
+  { file: "tree-pine.glb", kind: "tree", position: [61, 0, 56], height: 9 },
+  { file: "tree-oak.glb", kind: "tree", position: [79, 0, 42], height: 8 },
+  { file: "tree-common.glb", kind: "tree", position: [68, 0, -58], height: 8 },
+  { file: "rock-a.glb", kind: "rock", position: [-48, 0, -65], height: 2.8 },
+  { file: "cliff-rock.glb", kind: "rock", position: [48, 0, 68], height: 4.5 },
+  { file: "bush.glb", kind: "bush", position: [-54, 0, 42], height: 2.2 },
+  { file: "assault-rifle.glb", kind: "loot", position: [-12, 0.12, 18], height: 1.25, rotation: Math.PI / 2 },
+  { file: "pistol.glb", kind: "loot", position: [13, 0.12, -16], height: 0.7, rotation: Math.PI / 2 }
+];
+
+function fitAsset(root, targetHeight) {
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(root);
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const scale = targetHeight / Math.max(size.y, 0.001);
+  root.scale.setScalar(scale);
+  root.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+  root.traverse((node) => {
+    if (!node.isMesh) return;
+    node.castShadow = true;
+    node.receiveShadow = true;
+    if (node.material && node.material.isMeshStandardMaterial) {
+      node.material.roughness = Math.max(node.material.roughness ?? 0.8, 0.58);
+      node.material.envMapIntensity = 0.7;
+    }
+  });
+}
+
+export async function loadOriginalMapAssets(scene, loader, onStatus = () => {}) {
+  const templates = new Map();
+  const loadTemplate = async (file) => {
+    if (!templates.has(file)) {
+      templates.set(file, loader.loadAsync(`./models/world/${file}`).then((gltf) => gltf.scene));
+    }
+    return templates.get(file);
+  };
+
+  const results = await Promise.allSettled(WORLD_ASSETS.map(async (asset) => {
+    const template = await loadTemplate(asset.file);
+    const model = template.clone(true);
+    fitAsset(model, asset.height);
+    model.position.add(new THREE.Vector3(...asset.position));
+    model.rotation.y = asset.rotation || 0;
+    model.name = `CC0_${asset.kind}_${asset.file}`;
+    model.userData.assetKind = asset.kind;
+    scene.add(model);
+    return model;
+  }));
+
+  const loaded = results.filter((result) => result.status === "fulfilled").length;
+  const failed = results.length - loaded;
+  onStatus({ loaded, failed, total: results.length });
+  if (failed) console.warn("Some optional CC0 map assets could not be loaded:", results.filter((r) => r.status === "rejected").map((r) => r.reason));
+  return { loaded, failed, total: results.length };
+}
