@@ -53,9 +53,11 @@ function building(x,z,w=12,d=10,h=5){
  box(.16,2.9,.22,roof,x+1.03,1.45,front);
  box(2.2,.16,.24,roof,x,2.82,front);
  // Interior furniture kept low enough not to block the doorway or windows.
- box(2.4,.55,1.25,mat(0x514333),x-w*.23,.38,z-d*.18);
- box(1.3,.8,.7,mat(0x5d604c),x+w*.22,.48,z-d*.22);
- box(1.1,.7,1.1,mat(0x66543e),x+w*.2,.43,z+d*.2);
+ const tableX=x-w*.23,tableZ=z-d*.18,crateX=x+w*.22,crateZ=z-d*.22,boxX=x+w*.2,boxZ=z+d*.2;
+ box(2.4,.55,1.25,mat(0x514333),tableX,.38,tableZ);
+ box(1.3,.8,.7,mat(0x5d604c),crateX,.48,crateZ);
+ box(1.1,.7,1.1,mat(0x66543e),boxX,.43,boxZ);
+ worldObstacles.push({x:tableX,z:tableZ,hx:1.25,hz:.68,type:"table"},{x:crateX,z:crateZ,hx:.72,hz:.42,type:"crate"},{x:boxX,z:boxZ,hx:.62,hz:.62,type:"box"});
  // Roof slab gives the building a finished exterior; camera collision is handled separately.
  box(w+1,.35,d+1,roof,x,h+.18,z);
 }
