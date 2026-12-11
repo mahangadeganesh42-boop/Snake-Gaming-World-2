@@ -370,7 +370,8 @@ build=function(){if(!houseBuilt){oldBuild();return}villagePanel();};
 function restoreSelectedCharacter(){
   const id=localStorage.getItem("snakeWorldCharacter");if(!id||id==="explorer")return;
   const colors={ranger:0x476a48,survivor:0x8a5435,guard:0x253d35};
-  if(id==="elena"||id==="marcus"){selectCharacter(id,0x273c55);return}\n  if(colors[id]){scene.remove(player);player=makePerson(colors[id]);scene.add(player);player.position.set(0,0,0)}
+  if(id==="elena"||id==="marcus"){selectCharacter(id,0x273c55);return}
+  if(colors[id]){scene.remove(player);player=makePerson(colors[id]);scene.add(player);player.position.set(0,0,0)}
 }
 restoreSelectedCharacter();
 function restoreHudPositions(){
