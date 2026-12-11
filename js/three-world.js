@@ -654,7 +654,8 @@ function makeTownBuilding(x,z,index,floors=2){
   // Rooftop water tank and ventilation units add a lived-in urban silhouette.
   const tank=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.35,12),new THREE.MeshStandardMaterial({color:0x687b80,metalness:.35,roughness:.5}));tank.position.set(w*.28,h+1.18,-d*.22);g.add(tank);
   const ac=new THREE.Mesh(new THREE.BoxGeometry(1.15,.65,.8),roofDark);ac.position.set(-w*.28,h+.72,-d*.2);g.add(ac);
-  townCollisionBoxes.push({minX:x-w/2-.65,maxX:x+w/2+.65,minZ:z-d/2-.65,maxZ:z+d/2+.65});\n  g.position.set(x,0,z);g.rotation.y=(index%2?Math.PI:0);scene.add(g);return g;
+  townCollisionBoxes.push({minX:x-w/2-.65,maxX:x+w/2+.65,minZ:z-d/2-.65,maxZ:z+d/2+.65});
+  g.position.set(x,0,z);g.rotation.y=(index%2?Math.PI:0);scene.add(g);return g;
 }
 [
   [-43,-65,0,2],[-43,-27,1,3],[-43,18,2,2],[-43,64,3,3],
