@@ -27,13 +27,13 @@
 #editHint{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#081d18dd;padding:8px 12px;border-radius:9px;font-size:11px;display:none}
 @media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:6px;right:8px}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
 
-#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b37 0%,#10271d 48%,#050d0b 100%);text-align:center}
+#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b37a8 0%,#10271d99 48%,#050d0bba 100%);text-align:center;backdrop-filter:blur(1px)}
 #introScreen:before,#introScreen:after{content:"";position:absolute;width:70vmax;height:70vmax;border:1px solid #d9edb522;border-radius:50%;animation:orbit 18s linear infinite}
 #introScreen:after{width:48vmax;height:48vmax;animation-direction:reverse;border-color:#eacb7340}
 .introGlow{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#d9edb512 48%,transparent 68%);animation:shine 4s ease-in-out infinite}
-.introTitle{z-index:1;font-size:clamp(36px,10vw,68px);font-weight:1000;letter-spacing:5px;color:#f4d77f;text-shadow:0 0 12px #e8bb54,0 0 35px #a9d58a;animation:titleIn 1.5s cubic-bezier(.2,.8,.2,1) both}
-.introName{z-index:1;margin-top:18px;font-size:clamp(16px,4.5vw,25px);font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #d9edb5;animation:nameIn 2s .6s both}
-.introSub{z-index:1;margin-top:12px;color:#c4d8c4;font-size:11px;letter-spacing:4px}
+.introTitle{z-index:1;position:absolute;top:11%;left:0;right:0;font-size:clamp(36px,10vw,68px);font-weight:1000;letter-spacing:5px;color:#f4d77f;text-shadow:0 0 12px #e8bb54,0 0 35px #a9d58a;animation:titleIn 1.5s cubic-bezier(.2,.8,.2,1) both}
+.introName{z-index:1;position:absolute;top:23%;left:0;right:0;margin-top:0;font-size:clamp(16px,4.5vw,25px);font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #d9edb5;animation:nameIn 2s .6s both}
+.introSub{z-index:1;position:absolute;top:30%;left:0;right:0;margin-top:0;color:#c4d8c4;font-size:11px;letter-spacing:4px}
 .introHint{z-index:1;position:absolute;bottom:10%;font-size:12px;color:#f4d77f;letter-spacing:2px;animation:pulse 1.4s infinite}
 #mainMenu{position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#07150cc9,#07150ce8),radial-gradient(ellipse at center,#315b37,#07120d)}
 .menuCard{width:min(92vw,430px);max-height:90vh;overflow:auto;padding:22px;border:1px solid #d9c47b88;border-radius:20px;background:#10251bed;box-shadow:0 15px 60px #000b;text-align:center;backdrop-filter:blur(12px)}
