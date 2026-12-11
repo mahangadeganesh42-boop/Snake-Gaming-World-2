@@ -1,811 +1,97 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="hi">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#071321">
-<title>Snake Gaming World 2</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10251b">
+<title>SNAKE WORLD</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#071321;color:white;
- font-family:Arial,sans-serif;touch-action:pan-y;
-}
-.app{max-width:760px;margin:auto;padding:10px}
-header{text-align:center;padding:8px}
-header h1{margin:0;color:#65f5c2;font-size:25px}
-header p{margin:5px;color:#9db4c9;font-size:11px}
-.stats{
- display:grid;grid-template-columns:repeat(3,1fr);
- gap:6px;margin:8px 0;
-}
-.stat{
- background:#14283b;border:1px solid #29485d;
- border-radius:12px;padding:9px;text-align:center;
-}
-.stat small{display:block;color:#a5bed0;font-size:10px}
-.stat strong{font-size:19px;color:#65f5c2}
-.mission{
- background:#14283b;border-radius:12px;
- padding:10px;margin-bottom:9px;
- border:1px solid #29485d;
-}
-.mission-top{display:flex;justify-content:space-between;font-size:12px;font-weight:bold}
-#missionText{font-size:11px;color:#b5c9d9;margin:7px 0}
-.bar{height:8px;background:#304458;border-radius:10px;overflow:hidden}
-#progress{height:100%;width:0;background:linear-gradient(90deg,#65f5c2,#ffe17a)}
-.board{
- position:relative;background:#102a25;
- border:2px solid #65f5c2;border-radius:15px;
- overflow:hidden;width:100%;height: min(58vh,470px);
- min-height:260px;
-}
-canvas{width:100%;height:100%;display:block}
-.overlay{
- position:absolute;inset:0;background:#06101bea;
- display:flex;align-items:center;justify-content:center;
- text-align:center;padding:18px;
-}
-.overlay-box{max-width:340px}
-.overlay h2{color:#65f5c2;font-size:25px}
-.overlay p{font-size:13px;line-height:1.6;color:#d3e1ed;white-space:pre-line}
-button{
- border:0;border-radius:11px;padding:12px 15px;
- background:linear-gradient(135deg,#65f5c2,#35bda5);
- color:#071321;font-weight:bold;margin:4px;
-}
-.secondary{background:#29445a;color:white}
-.controls{
- display:flex;justify-content:center;align-items:center;
- gap:12px;margin:12px 0;flex-wrap:wrap;
-}
-.dpad{
- display:grid;grid-template-columns:repeat(3,48px);
- grid-template-rows:repeat(2,43px);gap:4px;
-}
-.dpad button{margin:0;padding:5px;font-size:20px;background:#23465b;color:#8dffdc}
-.up{grid-column:2}
-.left{grid-column:1;grid-row:2}
-.down{grid-column:2;grid-row:2}
-.right{grid-column:3;grid-row:2}
-.actions{display:flex;flex-wrap:wrap;justify-content:center}
-.actions button{font-size:11px}
-.settings{
- background:#14283b;padding:12px;border-radius:12px;margin-top:8px;
-}
-.settings h3{color:#65f5c2;font-size:14px}
-.settings label{font-size:12px;color:#c9d8e6}
-.settings select{padding:8px;border-radius:8px;margin:5px;background:#263e52;color:white}
-.footer{text-align:center;color:#7892a9;font-size:10px;margin:12px}
-@media(max-width:380px){
- header h1{font-size:21px}
- .stat{padding:7px}
- .stat strong{font-size:16px}
- .board{height:52vh}
-}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+#world{position:fixed;inset:0;z-index:0}#world canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;inset:0;z-index:2;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand{font-weight:900;letter-spacing:1px;font-size:clamp(14px,3.5vw,20px);text-shadow:0 2px 5px #000}
+.stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.pill{background:#071b19cc;border:1px solid #b5e7c755;border-radius:9px;padding:6px 9px;min-width:58px;text-align:center;backdrop-filter:blur(6px)}.pill small{display:block;font-size:9px;color:#b8d6c6}.pill b{font-size:14px}
+.mission{position:absolute;top:58px;left:10px;width:min(260px,65vw);background:#071b19c9;border:1px solid #b5e7c744;border-radius:10px;padding:8px 10px;backdrop-filter:blur(6px)}.mission strong{font-size:11px}.mission p{font-size:10px;color:#d4e7dc;margin:4px 0}.bar{height:5px;background:#536b5c;border-radius:9px;overflow:hidden}.bar i{display:block;width:0;height:100%;background:#f6c85b}
+#minimap{position:absolute;right:10px;top:60px;width:88px;height:88px;border:1px solid #d5f2d477;border-radius:10px;background:#09251dcc;display:none}
+.joystick{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#0b251d88;border:2px solid #d7f4d866;pointer-events:auto;touch-action:none}
+.stick{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#d5f3dfaa;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
+.actions{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto}
+.act{height:66px;border-radius:50%;border:2px solid #e3f6dc99;background:#0a251dcc;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.small:active{transform:scale(.95);background:#326c48}.act.active{background:#b07824;border-color:#ffe59a;box-shadow:0 0 0 3px #f6c85b55,0 3px 12px #0009}
+#collect{background:#b07824e8}#build{background:#237b55e8}
+.camera{position:absolute;right:12px;top:158px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52vw;pointer-events:auto}.small{border:1px solid #e4f6df77;background:#0a251dcc;color:#fff;border-radius:9px;padding:9px 10px;font-size:10px;font-weight:bold}
+.menu{position:absolute;left:10px;top:158px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}.menu button{border:1px solid #d5f2d455;background:#0a251dcc;color:#fff;border-radius:8px;padding:8px 9px;font-size:10px;font-weight:bold}
+.panel{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:80vh;overflow:auto;background:#10271ff5;border:1px solid #bce9c477;border-radius:16px;padding:16px;box-shadow:0 12px 45px #000c;display:none;pointer-events:auto}
+.panel h2{margin:0 0 10px;color:#f5d27a}.panel p{font-size:13px;line-height:1.5;color:#d7e6dc}.panel button{background:#e9c56d;color:#18251c;border:0;border-radius:9px;padding:10px 13px;font-weight:bold;margin:4px}.panel button.secondary{background:#385747;color:#fff}.panel .item{display:flex;align-items:center;justify-content:space-between;padding:9px;border-bottom:1px solid #ffffff20;font-size:13px}
+#toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#071b19e8;padding:12px 18px;border:1px solid #e8d18a;border-radius:12px;font-weight:bold;display:none;text-align:center;max-width:85vw}
+#editHint{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#081d18dd;padding:8px 12px;border-radius:9px;font-size:11px;display:none}
+@media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:6px;right:8px}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
+
+#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b37 0%,#10271d 48%,#050d0b 100%);text-align:center}
+#introScreen:before,#introScreen:after{content:"";position:absolute;width:70vmax;height:70vmax;border:1px solid #d9edb522;border-radius:50%;animation:orbit 18s linear infinite}
+#introScreen:after{width:48vmax;height:48vmax;animation-direction:reverse;border-color:#eacb7340}
+.introGlow{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#d9edb512 48%,transparent 68%);animation:shine 4s ease-in-out infinite}
+.introTitle{z-index:1;font-size:clamp(36px,10vw,68px);font-weight:1000;letter-spacing:5px;color:#f4d77f;text-shadow:0 0 12px #e8bb54,0 0 35px #a9d58a;animation:titleIn 1.5s cubic-bezier(.2,.8,.2,1) both}
+.introName{z-index:1;margin-top:18px;font-size:clamp(16px,4.5vw,25px);font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #d9edb5;animation:nameIn 2s .6s both}
+.introSub{z-index:1;margin-top:12px;color:#c4d8c4;font-size:11px;letter-spacing:4px}
+.introHint{z-index:1;position:absolute;bottom:10%;font-size:12px;color:#f4d77f;letter-spacing:2px;animation:pulse 1.4s infinite}
+#mainMenu{position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#07150cc9,#07150ce8),radial-gradient(ellipse at center,#315b37,#07120d)}
+.menuCard{width:min(92vw,430px);max-height:90vh;overflow:auto;padding:22px;border:1px solid #d9c47b88;border-radius:20px;background:#10251bed;box-shadow:0 15px 60px #000b;text-align:center;backdrop-filter:blur(12px)}
+.menuLogo{font-size:clamp(30px,8vw,48px);font-weight:1000;letter-spacing:4px;color:#f4d77f;text-shadow:0 0 18px #d7a84b}
+.menuOwner{margin:8px 0 20px;color:#e8f2e4;font-size:14px;letter-spacing:3px;font-weight:bold}
+.lobbyBtn{width:100%;padding:14px 12px;margin:5px 0;border:1px solid #d9c47b77;border-radius:11px;background:linear-gradient(110deg,#9d7132,#e6c56d);color:#142116;font-size:14px;font-weight:1000;letter-spacing:1px}
+.lobbyBtn.secondary{background:#294737;color:#fff;border-color:#b9d8b555}
+.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.menuGrid .lobbyBtn{margin:0;padding:12px 5px;font-size:11px}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes shine{0%,100%{transform:translateX(-45%)}50%{transform:translateX(45%)}}
+@keyframes titleIn{from{opacity:0;transform:scale(.65) translateY(35px);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes nameIn{from{opacity:0;transform:translateY(25px);letter-spacing:12px}to{opacity:1;transform:translateY(0);letter-spacing:4px}}
+@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
 </style>
- <link rel="stylesheet" href="css/style.css">
 </head>
-
 <body>
-<div class="app">
+<div id="introScreen"><div class="introGlow"></div><div class="introTitle">SNAKE WORLD</div><div class="introName">GANESH MAHANGADE</div><div class="introSub">OFFLINE FOREST ADVENTURE</div><div class="introHint">TAP TO CONTINUE</div></div>
+<div id="mainMenu"><div class="menuCard"><div class="menuLogo">SNAKE WORLD</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
 
-<header>
-<h1>🐍 SNAKE GAMING WORLD 2</h1>
-<p>50 LEVELS • APPLE HUNT • MOUSE CHASE</p>
-</header>
-
-<div class="stats">
- <div class="stat"><small>SCORE</small><strong id="score">0</strong></div>
- <div class="stat"><small>LEVEL</small><strong id="level">1</strong></div>
- <div class="stat"><small>BEST</small><strong id="best">0</strong></div>
- <div class="stat"><small>🍎 APPLES</small><strong id="apples">0</strong></div>
- <div class="stat"><small>🐭 MICE</small><strong id="mice">0</strong></div>
- <div class="stat"><small>🪙 COINS</small><strong id="coins">0</strong></div>
- <div class="stat"><small>❤️ HEALTH</small><strong id="health">3</strong></div>
- <div class="stat"><small>🎯 ENEMIES</small><strong id="enemyCount">0</strong></div>
-</div>
-
-<div class="mission">
- <div class="mission-top">
-  <span id="missionTitle">LEVEL 1</span>
-  <span id="missionCount">0 / 3</span>
+<div id="world"></div>
+<div class="hud">
+ <div class="top"><div class="brand">🌲 SNAKE WORLD</div><div class="stats">
+  <div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div><div class="pill"><small>APPLES</small><b id="apples">0/10</b></div><div class="pill"><small>HEALTH</small><b id="health">100</b></div>
+ </div></div>
+ <div class="mission"><strong id="missionTitle">LEVEL 1 • जंगल की सफाई</strong><p id="missionText">10 सेब इकट्ठा करो और 3 चूहे पकड़ो।</p><div class="bar"><i id="progress"></i></div></div>
+ <canvas id="minimap" width="128" height="128"></canvas>
+ <div class="menu">
+  <button id="mapBtn">🗺 MAP</button>
+  <button id="villageBtn">🏘 VILLAGE</button><button id="rewardBtn">🎁 DAILY REWARD</button><button id="soundBtn">🔊 SOUND ON</button><button id="voiceBtn">🗣 HINDI VOICE ON</button><button id="shopBtn">🛒 SHOP</button><button id="characterBtn">🧍 CHARACTER</button><button id="missionBtn">📋 MISSIONS</button><button id="hudBtn">⚙ CUSTOM HUD</button>
  </div>
- <div id="missionText">Apple khao aur Mouse pakdo!</div>
- <div class="bar"><div id="progress"></div></div>
-</div>
-
-<div class="board">
- <canvas id="game"></canvas>
- <div class="overlay" id="overlay">
-  <div class="overlay-box">
-   <h2 id="overlayTitle">🐍 SNAKE 2</h2>
-   <p id="overlayText">50 exciting levels!\nApple khao, Mouse pakdo aur coins jeeto.</p>
-   <button id="mainButton">START GAME</button>
-  </div>
+ <div class="camera" id="camera"><button class="small" id="zoomOut">CAM −</button><button class="small" id="zoomIn">CAM +</button><button class="small" id="lookBack">LOOK BACK</button><button class="small" id="cameraMode">THIRD PERSON</button><button class="small" id="cameraReset">RESET CAM</button></div>
+ <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
+ <div class="actions" id="actions">
+  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="catch">CATCH</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button><button class="act" id="fight">⚔ FIGHT</button><button class="act" id="shoot">🔫 SHOOT</button>
  </div>
+ <div id="editHint">बटन को पकड़कर अपनी जगह बदलें • DONE दबाएँ</div>
+ <div id="toast"></div>
 </div>
-
-<div class="controls">
- <div class="dpad">
-  <button class="up" data-dir="0,-1">▲</button>
-  <button class="left" data-dir="-1,0">◀</button>
-  <button class="down" data-dir="0,1">▼</button>
-  <button class="right" data-dir="1,0">▶</button>
- </div>
-</div>
-
-<div class="actions">
- <button class="secondary" id="pauseButton">Ⅱ PAUSE</button>
- <button class="secondary" id="restartButton">↻ RESTART</button>
- <button class="secondary" id="settingsButton">⚙ SETTINGS</button>
-</div>
-
-<div class="settings" id="settings" hidden>
- <h3>GAME SETTINGS</h3>
- <label>Game Speed:</label>
- <select id="speedSelect">
-  <option value="slow">Slow</option>
-  <option value="normal" selected>Normal</option>
-  <option value="fast">Fast</option>
- </select>
- <button id="saveSettings">SAVE</button>
-</div>
-
-<div class="footer">SNAKE GAMING WORLD 2 • 50 LEVEL ADVENTURE</div>
-</div>
-
+<div class="panel" id="panel"><h2 id="panelTitle">SNAKE WORLD</h2><div id="panelBody"></div><button id="panelClose" class="secondary">CLOSE</button></div>
 <script>
-"use strict";
-
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const $=id=>document.getElementById(id);
-
-let cols=24,rows=20,cell=20;
-let snake=[],foods=[],mice=[],enemies=[],bullets=[];
-let health=3,enemyTick=0,shotTick=0;
-let audioCtx=null,noiseBuffer=null;
-let direction={x:1,y:0};
-let nextDirection={x:1,y:0};
-let score=0,applesEaten=0,miceCaught=0;
-let level=1;
-let coins=Number(localStorage.getItem("sgw2coins")||0);
-let best=Number(localStorage.getItem("sgw2best")||0);
-let running=false,paused=false,gameEnded=false;
-let timer=null,lastTime=0;
-let speed="normal";
-let touchStart=null;
-
-const levelNames=[
-"Apple Hunt","Mouse Chase","Jungle Adventure","Rocky Road","River Challenge",
-"Speed Hunter","Night Mission","Hidden Temple","Golden Apple","Forest Champion",
-"Desert Hunt","Cactus Escape","Sand Storm","Quick Mouse","Desert King",
-"Ice World","Frozen Apple","Ice Maze","Slippery Road","Ice Champion",
-"Dark Forest","Shadow Mouse","Dangerous Woods","Night Escape","Forest Master",
-"Volcano Hunt","Lava Escape","Fire Challenge","Burning Maze","Fire Champion",
-"Ocean World","Water Escape","Deep Sea Hunt","Treasure Apple","Ocean Master",
-"Ancient Castle","Castle Maze","Golden Mouse","Treasure Chase","Castle Champion",
-"Dragon Forest","Giant Mouse","Shadow Hunter","Deadly Maze","Ultimate Survival",
-"Royal Challenge","Golden Kingdom","Final Hunt","Last Warning","Snake King"
-];
-
-const themes=[
-["#102b25","#245b3c"],["#342719","#89602e"],
-["#102b3d","#397b9a"],["#101b2b","#33404a"],
-["#301b19","#8a3828"],["#0b263b","#1b6580"],
-["#211c35","#59466f"],["#301b2b","#7b354c"],
-["#302a18","#89703a"],["#171b30","#45604d"]
-];
-
-function goals(l){
- return {
-  apples:3+Math.floor((l-1)*27/49),
-  mice:1+Math.floor((l-1)*11/49)
- };
-}
-
-function resize(){
- const rect=canvas.getBoundingClientRect();
- const dpr=Math.min(window.devicePixelRatio||1,2);
- canvas.width=Math.floor(rect.width*dpr);
- canvas.height=Math.floor(rect.height*dpr);
- ctx.setTransform(dpr,0,0,dpr,0,0);
- cols=Math.max(12,Math.floor(rect.width/20));
- rows=Math.max(12,Math.floor(rect.height/20));
- cell=Math.min(rect.width/cols,rect.height/rows);
- draw();
-}
-
-function randomPosition(){
- for(let i=0;i<1000;i++){
-  const p={
-   x:Math.floor(Math.random()*cols),
-   y:Math.floor(Math.random()*rows)
-  };
-  if(!occupied(p.x,p.y))return p;
- }
- return {x:1,y:1};
-}
-
-function occupied(x,y){
- return snake.some(p=>p.x===x&&p.y===y)||
- foods.some(p=>p.x===x&&p.y===y)||
- mice.some(p=>p.x===x&&p.y===y);
-}
-
-function spawnItems(){
- const target=goals(level);
- while(foods.length+applesEaten<target.apples)
-  foods.push(randomPosition());
- while(mice.length+miceCaught<target.mice)
-  mice.push({...randomPosition(),steps:0});
-}
-
-function resetGame(){
- score=0;applesEaten=0;miceCaught=0;
- health=3;enemies=[];bullets=[];enemyTick=0;shotTick=0;
- snake=[
-  {x:Math.floor(cols/2),y:Math.floor(rows/2)},
-  {x:Math.floor(cols/2)-1,y:Math.floor(rows/2)},
-  {x:Math.floor(cols/2)-2,y:Math.floor(rows/2)}
- ];
- direction={x:1,y:0};
- nextDirection={x:1,y:0};
- foods=[];mice=[];
- spawnItems();
- spawnEnemies();
- updateUI();
- draw();
-}
-
-function updateUI(){
- const g=goals(level);
- $("score").textContent=score;
- $("level").textContent=level;
- $("best").textContent=best;
- $("apples").textContent=applesEaten;
- $("mice").textContent=miceCaught;
- $("coins").textContent=coins;
- $("health").textContent=health;
- $("enemyCount").textContent=enemies.length;
- $("missionTitle").textContent="LEVEL "+level+" • "+levelNames[level-1];
- $("missionCount").textContent=applesEaten+"/"+g.apples+" 🍎  "+miceCaught+"/"+g.mice+" 🐭";
- $("missionText").textContent="Is level mein "+g.apples+" Apple aur "+g.mice+" Mouse pakdo.";
- $("progress").style.width=
-  Math.min(100,((applesEaten/g.apples+miceCaught/g.mice)/2)*100)+"%";
-}
-
-function showMessage(title,message,button,action){
- running=false;
- clearTimeout(timer);
- $("overlayTitle").textContent=title;
- $("overlayText").textContent=message;
- $("mainButton").textContent=button;
- $("overlay").style.display="flex";
- $("mainButton").onclick=action;
-}
-
-function initGameAudio(){
- const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass)return;
- if(!audioCtx)audioCtx=new AudioContextClass();
- if(audioCtx.state==="suspended")audioCtx.resume();
-}
-function playGunshot(){
- if(!audioCtx)return;
- const now=audioCtx.currentTime;
- const noise=audioCtx.createBufferSource();
- if(!noiseBuffer){
-  noiseBuffer=audioCtx.createBuffer(1,Math.floor(audioCtx.sampleRate*.16),audioCtx.sampleRate);
-  const data=noiseBuffer.getChannelData(0);
-  for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
- }
- noise.buffer=noiseBuffer;
- const filter=audioCtx.createBiquadFilter();filter.type="lowpass";filter.frequency.setValueAtTime(1700,now);filter.frequency.exponentialRampToValueAtTime(180,now+.14);
- const gain=audioCtx.createGain();gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.55,now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+.15);
- noise.connect(filter);filter.connect(gain);gain.connect(audioCtx.destination);noise.start(now);noise.stop(now+.16);
- const thump=audioCtx.createOscillator(),thumpGain=audioCtx.createGain();
- thump.type="sine";thump.frequency.setValueAtTime(115,now);thump.frequency.exponentialRampToValueAtTime(42,now+.11);
- thumpGain.gain.setValueAtTime(.34,now);thumpGain.gain.exponentialRampToValueAtTime(.0001,now+.12);
- thump.connect(thumpGain);thumpGain.connect(audioCtx.destination);thump.start(now);thump.stop(now+.13);
-}
-function playHitSound(){
- if(!audioCtx)return;
- const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
- osc.type="sawtooth";osc.frequency.setValueAtTime(240,now);osc.frequency.exponentialRampToValueAtTime(65,now+.22);
- gain.gain.setValueAtTime(.42,now);gain.gain.exponentialRampToValueAtTime(.0001,now+.23);
- osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.24);
-}
-
-function startGame(){
- initGameAudio();
- if(gameEnded){
-  level=1;gameEnded=false;resetGame();
- }
- running=true;paused=false;
- $("overlay").style.display="none";
- $("pauseButton").textContent="Ⅱ PAUSE";
- clearTimeout(timer);
- lastTime=performance.now();
- timer=setTimeout(gameLoop,0);
-}
-
-function pauseGame(){
- if(running){
-  running=false;paused=true;
-  $("pauseButton").textContent="▶ RESUME";
-  showMessage("GAME PAUSED","Game ruk gaya hai.\nResume dabakar dobara khelo.","RESUME",startGame);
- }else if(paused){
-  startGame();
- }
-}
-
-function gameOver(){
- running=false;paused=false;
- showMessage(
-  "GAME OVER",
-  "Score: "+score+"\nLevel: "+level+"\nCoins: "+coins,
-  "TRY AGAIN",
-  ()=>{
-   gameEnded=false;
-   resetGame();
-   startGame();
+(function(){
+  function openLobby(){
+    var intro=document.getElementById("introScreen"),menu=document.getElementById("mainMenu");
+    if(intro)intro.style.display="none";
+    if(menu){menu.style.display="flex";menu.style.opacity="1";}
   }
- );
-}
-
-function finishLevel(){
- running=false;
- const reward=level*20;
- coins+=reward;
- localStorage.setItem("sgw2coins",coins);
- updateUI();
-
- if(level===50){
-  gameEnded=true;
-  showMessage(
-   "🏆 SNAKE KING!",
-   "Congratulations!\nAapne saare 50 levels jeet liye!\nBonus coins: "+reward,
-   "PLAY AGAIN",
-   ()=>{
-    level=1;gameEnded=false;
-    resetGame();startGame();
-   }
-  );
-  return;
- }
-
- const next=level+1;
- showMessage(
-  "🎉 LEVEL "+level+" COMPLETE!",
-  "Bonus Reward: "+reward+" Coins\n\nNext Level: "+next+"\n"+levelNames[next-1],
-  "NEXT LEVEL",
-  ()=>{
-   level=next;
-   resetGame();
-   const g=goals(level);
-   showMessage(
-    "⚠️ LEVEL "+level+" WARNING",
-    levelNames[level-1]+"\n\nApples: "+g.apples+"\nMice: "+g.mice+"\n\nReady?",
-    "START LEVEL "+level,
-    startGame
-   );
+  function startFallback(){
+    var intro=document.getElementById("introScreen"),menu=document.getElementById("mainMenu"),hud=document.querySelector(".hud");
+    if(intro)intro.style.display="none";
+    if(menu)menu.style.display="none";
+    if(hud)hud.style.display="block";
   }
- );
-}
-
-function changeDirection(x,y){
- if(x===-direction.x&&y===-direction.y)return;
- nextDirection={x,y};
-}
-
-function moveMice(head){
- mice.forEach((m,index)=>{
-  m.steps++;
-  if(m.steps%2!==0)return;
-
-  const options=[
-   {x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}
-  ];
-
-  const near=Math.abs(m.x-head.x)+Math.abs(m.y-head.y)<8;
-  let valid=options.filter(v=>{
-   const x=m.x+v.x,y=m.y+v.y;
-   return x>=0&&y>=0&&x<cols&&y<rows&&
-    !snake.some(s=>s.x===x&&s.y===y)&&
-    !mice.some((other,j)=>j!==index&&other.x===x&&other.y===y);
-  });
-
-  if(!valid.length)return;
-  valid.sort((a,b)=>{
-   if(!near)return Math.random()-.5;
-   const da=(m.x+a.x-head.x)**2+(m.y+a.y-head.y)**2;
-   const db=(m.x+b.x-head.x)**2+(m.y+b.y-head.y)**2;
-   return db-da;
-  });
-
-  m.x+=valid[0].x;
-  m.y+=valid[0].y;
- });
-}
-
-
-function spawnEnemies(){
- const target=Math.min(6,1+Math.floor((level-1)/4));
- while(enemies.length<target){
-  let p=randomPosition(),tries=0;
-  while(Math.abs(p.x-snake[0].x)+Math.abs(p.y-snake[0].y)<Math.max(6,Math.floor(cols/3))&&tries++<30)p=randomPosition();
-  enemies.push({...p,steps:0,fire:Math.floor(Math.random()*3)});
- }
- $("enemyCount").textContent=enemies.length;
-}
-function moveEnemies(){
- enemyTick++;shotTick++;
- enemies.forEach((e,index)=>{
-  e.steps++;
-  if(e.steps%Math.max(1,4-Math.floor(level/15))!==0)return;
-  const head=snake[0];
-  const dx=head.x-e.x,dy=head.y-e.y;
-  const moves=Math.abs(dx)>Math.abs(dy)?[{x:Math.sign(dx),y:0},{x:0,y:Math.sign(dy)}]:[{x:0,y:Math.sign(dy)},{x:Math.sign(dx),y:0}];
-  const valid=moves.filter(v=>v.x||v.y).filter(v=>{
-   const x=e.x+v.x,y=e.y+v.y;
-   return x>=0&&y>=0&&x<cols&&y<rows&&
-    !snake.some(p=>p.x===x&&p.y===y)&&
-    !enemies.some((o,j)=>j!==index&&o.x===x&&o.y===y);
-  });
-  if(valid.length){e.x+=valid[0].x;e.y+=valid[0].y;}
- });
- const fireEvery=Math.max(2,6-Math.floor(level/10));
- if(shotTick%fireEvery===0){
-  enemies.forEach(e=>{
-   const dx=snake[0].x-e.x,dy=snake[0].y-e.y;
-   const v=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:{x:0,y:Math.sign(dy)};
-   if(v.x||v.y){bullets.push({x:e.x,y:e.y,vx:v.x,vy:v.y});playGunshot();}
-  });
- }
- const active=[];
- bullets.forEach(b=>{
-  b.x+=b.vx;b.y+=b.vy;
-  if(b.x<0||b.y<0||b.x>=cols||b.y>=rows)return;
-  if(snake.some(p=>p.x===b.x&&p.y===b.y)){
-   playHitSound();
-   health=Math.max(0,health-1);
-   $("health").textContent=health;
-   if(health<=0){gameOver();return;}
-   return;
-  }
-  active.push(b);
- });
- bullets=active;
-}
-
-function tick(){
- direction=nextDirection;
- const head={
-  x:snake[0].x+direction.x,
-  y:snake[0].y+direction.y
- };
-
- if(head.x<0||head.y<0||head.x>=cols||head.y>=rows){
-  gameOver();return;
- }
-
- const foodIndex=foods.findIndex(f=>f.x===head.x&&f.y===head.y);
- const mouseIndex=mice.findIndex(m=>m.x===head.x&&m.y===head.y);
- const eating=foodIndex>=0;
- const catching=mouseIndex>=0;
- const body=(eating||catching)?snake:snake.slice(0,-1);
-
- if(body.some(s=>s.x===head.x&&s.y===head.y)){
-  gameOver();return;
- }
-
- snake.unshift(head);
-
- if(eating){
-  foods.splice(foodIndex,1);
-  applesEaten++;
-  score+=10;
- }else if(catching){
-  mice.splice(mouseIndex,1);
-  miceCaught++;
-  score+=30;
-  coins+=5;
-  localStorage.setItem("sgw2coins",coins);
- }else{
-  snake.pop();
- }
-
- moveMice(head);
- moveEnemies();
- spawnEnemies();
- spawnItems();
-
- if(score>best){
-  best=score;
-  localStorage.setItem("sgw2best",best);
- }
-
- updateUI();
- const g=goals(level);
- if(applesEaten>=g.apples&&miceCaught>=g.mice){
-  finishLevel();
- }
-}
-
-function appleDraw(p){
- const x=(p.x+.5)*cell,y=(p.y+.5)*cell,r=cell*.34;
- ctx.save();
- ctx.shadowColor="#ff1744";
- ctx.shadowBlur=cell*.35;
- const grad=ctx.createRadialGradient(x-r*.4,y-r*.5,1,x,y,r*1.5);
- grad.addColorStop(0,"#fff4d8");
- grad.addColorStop(.25,"#ff7180");
- grad.addColorStop(.6,"#ed163d");
- grad.addColorStop(1,"#79051e");
- ctx.fillStyle=grad;
- ctx.beginPath();
- ctx.ellipse(x-r*.42,y,r*.65,r,0,0,Math.PI*2);
- ctx.ellipse(x+r*.42,y,r*.65,r,0,0,Math.PI*2);
- ctx.fill();
- ctx.shadowBlur=0;
- ctx.strokeStyle="#754020";
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.moveTo(x,y-r*.65);
- ctx.lineTo(x+2,y-r*1.3);
- ctx.stroke();
- ctx.fillStyle="#55e27b";
- ctx.beginPath();
- ctx.ellipse(x+cell*.18,y-r*1.05,cell*.17,cell*.08,-.5,0,Math.PI*2);
- ctx.fill();
- ctx.restore();
-}
-
-function mouseDraw(m){
- const x=(m.x+.5)*cell,y=(m.y+.5)*cell,r=cell*.28;
- ctx.save();
- ctx.strokeStyle="#d58f9d";
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.moveTo(x-r,y+r*.2);
- ctx.quadraticCurveTo(x-cell*.55,y+cell*.5,x-cell*.7,y+cell*.25);
- ctx.stroke();
-
- ctx.fillStyle="#a99b91";
- ctx.beginPath();
- ctx.ellipse(x,y+r*.2,r*1.3,r*.75,0,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#bda9a1";
- ctx.beginPath();
- ctx.arc(x-r*.6,y-r*.45,r*.5,0,Math.PI*2);
- ctx.arc(x+r*.25,y-r*.5,r*.48,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#ed9eaa";
- ctx.beginPath();
- ctx.arc(x-r*.6,y-r*.45,r*.3,0,Math.PI*2);
- ctx.arc(x+r*.25,y-r*.5,r*.28,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#e9ddd1";
- ctx.beginPath();
- ctx.ellipse(x+r*.65,y+r*.05,r*.55,r*.45,0,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="white";
- ctx.beginPath();
- ctx.arc(x+r*.65,y-r*.2,cell*.07,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#17131a";
- ctx.beginPath();
- ctx.arc(x+r*.68,y-r*.2,cell*.035,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#f17e98";
- ctx.beginPath();
- ctx.arc(x+r*1.1,y+r*.12,cell*.07,0,Math.PI*2);
- ctx.fill();
- ctx.restore();
-}
-
-function draw(){
- const w=canvas.clientWidth,h=canvas.clientHeight;
- if(!w||!h)return;
-
- const theme=themes[Math.floor((level-1)/5)];
- ctx.clearRect(0,0,w,h);
- ctx.fillStyle=theme[0];
- ctx.fillRect(0,0,w,h);
-
- for(let x=0;x<cols;x++){
-  for(let y=0;y<rows;y++){
-   if((x+y)%2===0){
-    ctx.fillStyle="#ffffff08";
-    ctx.fillRect(x*cell,y*cell,cell,cell);
-   }
-  }
- }
-
- foods.forEach(appleDraw);
- mice.forEach(mouseDraw);
- enemies.forEach(e=>{
-  const x=(e.x+.5)*cell,y=(e.y+.5)*cell;
-  ctx.save();ctx.font=(cell*.9)+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.shadowColor="#ff3b4e";ctx.shadowBlur=cell*.45;ctx.fillText("🪖",x,y);ctx.restore();
- });
- bullets.forEach(b=>{
-  const x=(b.x+.5)*cell,y=(b.y+.5)*cell;
-  ctx.save();ctx.fillStyle="#ff3b35";ctx.shadowColor="#ff2b20";ctx.shadowBlur=cell*.7;
-  ctx.beginPath();ctx.arc(x,y,cell*.16,0,Math.PI*2);ctx.fill();ctx.restore();
- });
-
- if(!snake.length)return;
-
- // Snake body
- ctx.save();
- ctx.lineCap="round";
- ctx.lineJoin="round";
- const gradient=ctx.createLinearGradient(0,0,w,h);
- gradient.addColorStop(0,"#c5ffe2");
- gradient.addColorStop(.4,"#36e9a1");
- gradient.addColorStop(1,"#08704d");
- ctx.strokeStyle=gradient;
- ctx.lineWidth=cell*.68;
- ctx.shadowColor="#36ffae";
- ctx.shadowBlur=cell*.25;
- ctx.beginPath();
- snake.forEach((p,i)=>{
-  const x=(p.x+.5)*cell,y=(p.y+.5)*cell;
-  if(i===0)ctx.moveTo(x,y);
-  else ctx.lineTo(x,y);
- });
- ctx.stroke();
- ctx.restore();
-
- // Body scales
- snake.forEach((p,i)=>{
-  if(i===0)return;
-  const x=(p.x+.5)*cell,y=(p.y+.5)*cell;
-  ctx.fillStyle="#36d993";
-  ctx.beginPath();
-  ctx.arc(x,y,cell*.28,0,Math.PI*2);
-  ctx.fill();
-  ctx.strokeStyle="#c4ffe088";
-  ctx.lineWidth=1;
-  ctx.beginPath();
-  ctx.arc(x,y,cell*.19,0,Math.PI*2);
-  ctx.stroke();
- });
-
- // Snake head
- const head=snake[0];
- const hx=(head.x+.5)*cell,hy=(head.y+.5)*cell;
- ctx.save();
- ctx.translate(hx,hy);
- ctx.rotate(Math.atan2(direction.y,direction.x));
-
- const hg=ctx.createLinearGradient(-cell*.4,-cell*.4,cell*.5,cell*.4);
- hg.addColorStop(0,"#d8ffeb");
- hg.addColorStop(.4,"#54efad");
- hg.addColorStop(1,"#08734f");
- ctx.fillStyle=hg;
- ctx.shadowColor="#42ffad";
- ctx.shadowBlur=cell*.3;
- ctx.beginPath();
- ctx.ellipse(0,0,cell*.49,cell*.43,0,0,Math.PI*2);
- ctx.fill();
- ctx.shadowBlur=0;
-
- for(const side of [-1,1]){
-  ctx.fillStyle="white";
-  ctx.beginPath();
-  ctx.arc(cell*.16,side*cell*.23,cell*.12,0,Math.PI*2);
-  ctx.fill();
-  ctx.fillStyle="#10231d";
-  ctx.beginPath();
-  ctx.arc(cell*.2,side*cell*.23,cell*.06,0,Math.PI*2);
-  ctx.fill();
- }
- ctx.restore();
-
- ctx.fillStyle="white";
- ctx.font="bold 13px Arial";
- ctx.fillText("LEVEL "+level,8,17);
-}
-
-function gameLoop(){
- if(!running)return;
-
- const now=performance.now();
- const base=speed==="slow"?190:speed==="fast"?95:145;
- const interval=Math.max(65,base-(level-1)*1.3);
-
- if(now-lastTime>=interval){
-  lastTime=now;
-  tick();
- }
-
- draw();
- if(running)timer=setTimeout(gameLoop,16);
-}
-
-// Direction buttons
-document.querySelectorAll("[data-dir]").forEach(button=>{
- button.addEventListener("pointerdown",e=>{
-  e.preventDefault();
-  const v=button.dataset.dir.split(",").map(Number);
-  changeDirection(v[0],v[1]);
- });
-});
-
-// Keyboard
-document.addEventListener("keydown",e=>{
- if(e.key==="ArrowUp")changeDirection(0,-1);
- if(e.key==="ArrowDown")changeDirection(0,1);
- if(e.key==="ArrowLeft")changeDirection(-1,0);
- if(e.key==="ArrowRight")changeDirection(1,0);
-});
-
-// Mobile swipe
-canvas.addEventListener("touchstart",e=>{
- const t=e.touches[0];
- touchStart={x:t.clientX,y:t.clientY};
-},{passive:true});
-
-canvas.addEventListener("touchend",e=>{
- if(!touchStart)return;
- const t=e.changedTouches[0];
- const dx=t.clientX-touchStart.x;
- const dy=t.clientY-touchStart.y;
-
- if(Math.max(Math.abs(dx),Math.abs(dy))>15){
-  if(Math.abs(dx)>Math.abs(dy))
-   changeDirection(dx>0?1:-1,0);
-  else
-   changeDirection(0,dy>0?1:-1);
- }
- touchStart=null;
-},{passive:true});
-
-// Buttons
-$("mainButton").onclick=startGame;
-$("pauseButton").onclick=pauseGame;
-
-$("restartButton").onclick=()=>{
- running=false;
- paused=false;
- gameEnded=false;
- clearTimeout(timer);
- resetGame();
- showMessage("NEW GAME","Game ready hai!","START GAME",startGame);
-};
-
-$("settingsButton").onclick=()=>{
- $("settings").hidden=!$("settings").hidden;
-};
-
-$("saveSettings").onclick=()=>{
- speed=$("speedSelect").value;
- $("settings").hidden=true;
-};
-
-window.addEventListener("resize",resize);
-
-// Initial game setup
-resize();
-resetGame();
-showMessage(
- "🐍 SNAKE GAMING WORLD 2",
- "50 Levels!\nApple khao, Mouse pakdo aur Snake King bano!",
- "START GAME",
- startGame
-);
+  var intro=document.getElementById("introScreen"),start=document.getElementById("startGameBtn");
+  if(intro){intro.addEventListener("click",openLobby);intro.addEventListener("touchend",openLobby,{passive:true});}
+  if(start)start.addEventListener("click",startFallback);
+  window.setTimeout(function(){if(intro&&intro.style.display!=="none")openLobby();},4500);
+})();
 </script>
-</body>
-</html>
+<script type="module" src="./js/three-world.js"></script>
+</body></html>
