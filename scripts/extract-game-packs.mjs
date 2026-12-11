@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 const packs = [
-  { source: "Game Files/Elena/elena-pack.zip", output: "public/models/elena.glb", label: "Elena" },
+  { source: "Game Files/Elena/elena-pack.zip", output: "public/models/elena.glb", label: "Elena combat" },
+  { source: "Game Files/Elena/elena-locomotion-pack.zip", output: "public/models/elena-locomotion.glb", label: "Elena locomotion" },
   { source: "Game Files/Marcus/marcus-pack.zip", output: "public/models/marcus.glb", label: "Marcus" }
 ];
 
