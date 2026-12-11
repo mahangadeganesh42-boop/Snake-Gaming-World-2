@@ -16,15 +16,20 @@ for (const pack of packs) {
   for (const item of zip.getEntries()) {
     if (!item.isDirectory) console.log(`ZIP FILE: ${item.entryName} (${item.header.size} bytes)`);
   }
-  const glbEntries = zip.getEntries().filter(item => !item.isDirectory && /\\.glb$/i.test(item.entryName));
+
+  // Match .glb filenames, including files stored at the ZIP root.
+  const glbEntries = zip.getEntries().filter(item => !item.isDirectory && /\.glb$/i.test(item.entryName));
   if (!glbEntries.length) throw new Error(`No .glb model found inside ${pack.source}`);
+
   for (const entry of glbEntries) {
     const data = zip.readFile(entry);
     if (!data || data.length < 20 || data.toString("ascii", 0, 4) !== "glTF") {
       throw new Error(`Invalid GLB model in ${pack.source}: ${entry.entryName}`);
     }
     const jsonLength = data.readUInt32LE(12);
-    const json = JSON.parse(data.toString("utf8", 20, 20 + jsonLength).replace(/\\0+$/, ""));
+    const jsonEnd = 20 + jsonLength;
+    if (jsonEnd > data.length) throw new Error(`Invalid GLB JSON chunk in ${entry.entryName}`);
+    const json = JSON.parse(data.toString("utf8", 20, jsonEnd).trim());
     const animations = Array.isArray(json.animations) ? json.animations : [];
     console.log(`GLB: ${entry.entryName}`);
     console.log(`ANIMATION COUNT: ${animations.length}`);
@@ -32,6 +37,7 @@ for (const pack of packs) {
       console.log(`ANIMATION ${index + 1}: ${animation.name || "(unnamed)"}`);
     }
   }
+
   const entry = glbEntries[0];
   const data = zip.readFile(entry);
   const destination = resolve(pack.output);
