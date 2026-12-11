@@ -1,4 +1,5 @@
 name: Build Snake Gaming World 2 APK
+# Package the full-screen armed-operator startup cinematic and immersive audio.
 
 on:
   push:
