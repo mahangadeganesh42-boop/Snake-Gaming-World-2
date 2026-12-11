@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 import { applyOriginalRealisticAssets, enhanceCharacterMaterials } from "./realistic-assets.js";
-import { loadOriginalMapAssets } from "./map-assets.js";
+import { loadOriginalMapAssets, setMapAssetLevel } from "./map-assets.js";
 
 const $=id=>document.getElementById(id);
 const root=$("world"),loader=new GLTFLoader();
@@ -43,6 +43,7 @@ const starPositions=[];for(let i=0;i<260;i++){const a=Math.random()*Math.PI*2,y=
 const starGeometry=new THREE.BufferGeometry();starGeometry.setAttribute("position",new THREE.Float32BufferAttribute(starPositions,3));
 const stars=new THREE.Points(starGeometry,new THREE.PointsMaterial({color:0xe8efff,size:.72,sizeAttenuation:false,transparent:true,opacity:.9}));stars.visible=false;scene.add(stars);
 function applyLevelEnvironment(){
+ setMapAssetLevel(level);
  const night=level>=4,deepNight=level>=5,dusk=level===3;
  const sky=deepNight?0x071326:night?0x101e35:dusk?0xb27658:0x9ba99b;
  const fog=deepNight?0x101b2c:night?0x202d43:dusk?0x9b765f:0x9ba99b;
