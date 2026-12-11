@@ -233,6 +233,18 @@ function characters(){
     };
   });
 }
+function missions(){
+  const rows=[
+    '<div class="item"><span>🍎 सेब इकट्ठा करो</span><b>'+collectedThisLevel+'/10</b></div>',
+    '<div class="item"><span>🐭 चूहे पकड़ो</span><b>'+caughtThisLevel+'/3</b></div>',
+    '<div class="item"><span>⚔ दुश्मनों से मुकाबला</span><b>'+forestEnemies.filter(e=>!e.dead).length+' पास में सक्रिय</b></div>',
+    '<div class="item"><span>🏡 गाँव विकसित करो</span><b>Level '+level+' • '+coins+' Coins</b></div>'
+  ].join("");
+  panel("📋 LEVEL "+level+" • MISSIONS",
+    '<p>अगला Level खोलने के लिए 10 सेब इकट्ठा करो और 3 चूहे पकड़ो। दोनों लक्ष्य पूरे होने पर Level अपने-आप बढ़ेगा।</p>'+
+    '<div class="bar"><i style="width:'+Math.min(100,(collectedThisLevel/10+caughtThisLevel/3)*50)+'%"></i></div>'+rows+
+    '<p>टिप: सेब और चूहे के पास जाकर COLLECT या CATCH दबाएँ। दुश्मनों के लिए FIGHT या SHOOT इस्तेमाल करें।</p>');
+}
 $("panelClose").onclick=()=>$("panel").style.display="none";$("shopBtn").onclick=shop;$("characterBtn").onclick=characters;$("missionBtn").onclick=missions;$("build").onclick=build;$("collect").onclick=nearbyApple;$("catch").onclick=catchMouse;
 $("jump").onclick=()=>{if(player.userData.jump)return;player.userData.jump=1;toast("JUMP!")};
 let sprinting=false,crouching=false;
