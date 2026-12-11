@@ -589,6 +589,88 @@ for(let i=0;i<115;i++){
   bush.rotation.y=(i%9)*.7;scene.add(bush);
   if(i%3===0){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.12,1),detailRockMat);rock.position.set(x+1.1,.18,z-.8);rock.scale.set(1.4,.7,1);scene.add(rock)}
 }
+
+ 
+// ===== REALISTIC TOWN DISTRICT: ASPHALT ROADS, BUILDINGS & LARGE TREES =====
+const roadCanvas=document.createElement("canvas");roadCanvas.width=256;roadCanvas.height=256;
+const roadCtx=roadCanvas.getContext("2d");roadCtx.fillStyle="#343a3c";roadCtx.fillRect(0,0,256,256);
+let roadSeed=9182;const roadRand=()=>{roadSeed=(roadSeed*1664525+1013904223)>>>0;return roadSeed/4294967296};
+for(let i=0;i<5200;i++){const v=roadRand();roadCtx.fillStyle=v>.5?"rgba(255,255,255,.045)":"rgba(0,0,0,.10)";roadCtx.fillRect(roadRand()*256,roadRand()*256,1+roadRand()*2,1+roadRand()*2)}
+const asphaltTex=new THREE.CanvasTexture(roadCanvas);asphaltTex.wrapS=asphaltTex.wrapT=THREE.RepeatWrapping;asphaltTex.repeat.set(2,18);asphaltTex.colorSpace=THREE.SRGBColorSpace;
+const asphaltMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:0xffffff,roughness:.96});
+const sidewalkMat=new THREE.MeshStandardMaterial({color:0xaaa99d,roughness:1});
+const lineMat=new THREE.MeshStandardMaterial({color:0xe8dfb9,roughness:.8});
+const curbMat=new THREE.MeshStandardMaterial({color:0x777b79,roughness:1});
+function roadStrip(x,z,length,width,rotation=0){
+  const road=new THREE.Mesh(new THREE.PlaneGeometry(length,width),asphaltMat);road.rotation.x=-Math.PI/2;road.rotation.z=rotation;road.position.set(x,.012,z);scene.add(road);
+}
+function sidewalk(x,z,length,width,rotation=0){
+  const walk=new THREE.Mesh(new THREE.PlaneGeometry(length,width),sidewalkMat);walk.rotation.x=-Math.PI/2;walk.rotation.z=rotation;walk.position.set(x,.035,z);scene.add(walk);
+}
+function townRoadZ(z,x1,x2){
+  const mid=(x1+x2)/2,len=x2-x1;roadStrip(mid,z,len,10);
+  sidewalk(mid,z-5.9,len,1.7);sidewalk(mid,z+5.9,len,1.7);
+  for(let x=x1+5;x<x2-3;x+=10){const dash=new THREE.Mesh(new THREE.BoxGeometry(4,.025,.16),lineMat);dash.position.set(x,.035,z);scene.add(dash)}
+  for(const side of [-1,1]){const curb=new THREE.Mesh(new THREE.BoxGeometry(len,.16,.18),curbMat);curb.position.set(mid,.09,z+side*6.85);scene.add(curb)}
+}
+function townRoadX(x,z1,z2){
+  const mid=(z1+z2)/2,len=z2-z1;roadStrip(x,mid,len,10,Math.PI/2);
+  sidewalk(x-5.9,mid,len,1.7,Math.PI/2);sidewalk(x+5.9,mid,len,1.7,Math.PI/2);
+  for(let z=z1+5;z<z2-3;z+=10){const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.025,4),lineMat);dash.position.set(x,.035,z);scene.add(dash)}
+  for(const side of [-1,1]){const curb=new THREE.Mesh(new THREE.BoxGeometry(.18,.16,len),curbMat);curb.position.set(x+side*6.85,.09,mid);scene.add(curb)}
+}
+townRoadX(-16,-104,104);
+townRoadZ(-48,-76,14);townRoadZ(0,-76,14);townRoadZ(48,-76,14);
+const buildingMaterials=[0xb9a58b,0x9badae,0xc3b9a4,0x8c9a91,0xc4a18a,0xa8a6a0].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.9}));
+const windowMat=new THREE.MeshStandardMaterial({color:0x243e4a,metalness:.18,roughness:.28,emissive:0x172d37,emissiveIntensity:.35});
+const trimMat=new THREE.MeshStandardMaterial({color:0xe0d9c8,roughness:.8});
+const roofDark=new THREE.MeshStandardMaterial({color:0x555b59,roughness:.9});
+function makeTownBuilding(x,z,index,floors=2){
+  const g=new THREE.Group(),w=10+(index%3)*1.8,d=9+(index%2)*2,h=floors*3.15;
+  const wall=buildingMaterials[index%buildingMaterials.length];
+  const base=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wall);base.position.y=h/2+.18;g.add(base);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+.35,.32,d+.35),roofDark);roof.position.y=h+.34;g.add(roof);
+  const foundation=new THREE.Mesh(new THREE.BoxGeometry(w+.55,.32,d+.55),curbMat);foundation.position.y=.16;g.add(foundation);
+  // Street-facing windows, lintels and small balconies.
+  for(let level=0;level<floors;level++)for(let col=0;col<2;col++){
+    const wx=(col-.5)*(w*.48),wy=1.25+level*3.15;
+    const win=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.35,.12),windowMat);win.position.set(wx,wy,d/2+.07);g.add(win);
+    const sill=new THREE.Mesh(new THREE.BoxGeometry(1.9,.12,.28),trimMat);sill.position.set(wx,wy-.78,d/2+.14);g.add(sill);
+    const lintel=new THREE.Mesh(new THREE.BoxGeometry(1.9,.12,.2),trimMat);lintel.position.set(wx,wy+.78,d/2+.12);g.add(lintel);
+    if(level===0){const rail=new THREE.Mesh(new THREE.BoxGeometry(1.9,.12,.45),roofDark);rail.position.set(wx,wy-.42,d/2+.35);g.add(rail)}
+  }
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.35,.16),mats.trunk);door.position.set(0,1.35,d/2+.1);g.add(door);
+  const awning=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,.9),trimMat);awning.position.set(0,2.65,d/2+.4);g.add(awning);
+  // Rooftop water tank and ventilation units add a lived-in urban silhouette.
+  const tank=new THREE.Mesh(new THREE.CylinderGeometry(.8,.8,1.35,12),new THREE.MeshStandardMaterial({color:0x687b80,metalness:.35,roughness:.5}));tank.position.set(w*.28,h+1.18,-d*.22);g.add(tank);
+  const ac=new THREE.Mesh(new THREE.BoxGeometry(1.15,.65,.8),roofDark);ac.position.set(-w*.28,h+.72,-d*.2);g.add(ac);
+  g.position.set(x,0,z);g.rotation.y=(index%2?Math.PI:0);scene.add(g);return g;
+}
+[
+  [-43,-65,0,2],[-43,-27,1,3],[-43,18,2,2],[-43,64,3,3],
+  [4,-65,4,2],[4,64,5,2],[-65,-2,2,2],[-65,46,1,2]
+].forEach((p,i)=>makeTownBuilding(p[0],p[1],i,p[3]));
+const oakTrunks=new THREE.MeshStandardMaterial({color:0x59402b,roughness:1});
+const oakLeaves=[0x244f2e,0x32683a,0x477b42,0x587f43].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+function makeLargeOak(x,z,s=1){
+  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.42,.72,5.6,10),oakTrunks);trunk.position.y=2.8;g.add(trunk);
+  for(let b=0;b<4;b++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.13,.23,2.8,7),oakTrunks);branch.position.set(Math.cos(b*Math.PI/2)*.75,4.45,Math.sin(b*Math.PI/2)*.75);branch.rotation.z=Math.cos(b*Math.PI/2)*-.55;branch.rotation.x=Math.sin(b*Math.PI/2)*.55;g.add(branch)}
+  for(let j=0;j<9;j++){const a=j*Math.PI*2/9,canopy=new THREE.Mesh(new THREE.IcosahedronGeometry(2.05+(j%3)*.28,1),oakLeaves[(j+Math.floor(x))%oakLeaves.length]);canopy.position.set(Math.cos(a)*1.25,5.4+(j%3)*.72,Math.sin(a)*1.25);canopy.scale.set(1.1,.9,1);g.add(canopy)}
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2,1),oakLeaves[1]);crown.position.y=7.25;g.add(crown);
+  scene.add(g);return g;
+}
+[[-72,-72],[-72,-27],[-72,24],[-72,78],[17,-78],[17,-25],[17,25],[17,78],[-57,-82],[-57,82],[8,-88],[8,88],[-87,0],[-87,48]].forEach((p,i)=>makeLargeOak(p[0],p[1],1.05+(i%3)*.13));
+const lampMat=new THREE.MeshStandardMaterial({color:0x343b3d,metalness:.55,roughness:.42});
+const lampGlow=new THREE.MeshStandardMaterial({color:0xffe6a6,emissive:0xffd27a,emissiveIntensity:.7});
+function streetLamp(x,z){
+  const g=new THREE.Group(),pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,6.4,8),lampMat);pole.position.y=3.2;g.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(1.25,.12,.12),lampMat);arm.position.set(.48,6.15,0);g.add(arm);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.65,.22,.42),lampGlow);head.position.set(.98,6.03,0);g.add(head);
+  g.position.set(x,0,z);scene.add(g);
+}
+for(const z of [-76,-24,24,76]){streetLamp(-22,z);streetLamp(-10,z)}
+
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-125;sun.shadow.camera.right=125;sun.shadow.camera.top=125;sun.shadow.camera.bottom=-125;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 scene.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true}});
