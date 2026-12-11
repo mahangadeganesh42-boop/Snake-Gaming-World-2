@@ -234,10 +234,10 @@ addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updat
  const key="battlefield-control-layout-v1";
  const setSize=()=>{hud.style.setProperty("--control-scale",String(scale));$("layoutSize").textContent="Button size: "+Math.round(scale*100)+"%";};
  const save=()=>{const rect=hud.getBoundingClientRect(),data={scale,items:{}};for(const el of controls){const r=el.getBoundingClientRect();data.items[el.id]={x:(r.left-rect.left)/rect.width,y:(r.top-rect.top)/rect.height};}try{localStorage.setItem(key,JSON.stringify(data));}catch(e){}};
- const apply=(data)=>{if(!data)return;scale=Math.max(.72,Math.min(1.35,Number(data.scale)||1));setSize();const rect=hud.getBoundingClientRect();for(const el of controls){const p=data.items&&data.items[el.id];if(!p)continue;el.style.left=(Math.max(0,Math.min(1,p.x))*rect.width)+"px";el.style.top=(Math.max(0,Math.min(1,p.y))*rect.height)+"px";el.style.right="auto";el.style.bottom="auto";}};
+ const apply=(data)=>{if(!data)return;hud.classList.add("custom-layout");scale=Math.max(.72,Math.min(1.35,Number(data.scale)||1));setSize();const rect=hud.getBoundingClientRect();for(const el of controls){const p=data.items&&data.items[el.id];if(!p)continue;el.style.left=(Math.max(0,Math.min(1,p.x))*rect.width)+"px";el.style.top=(Math.max(0,Math.min(1,p.y))*rect.height)+"px";el.style.right="auto";el.style.bottom="auto";}};
  const load=()=>{try{const raw=localStorage.getItem(key);if(raw)apply(JSON.parse(raw));}catch(e){}};
- const reset=()=>{scale=1;setSize();for(const el of controls){el.style.left="";el.style.top="";el.style.right="";el.style.bottom="";el.style.position="";}try{localStorage.removeItem(key);}catch(e){}};
- const open=()=>{editing=true;hud.classList.add("layout-edit");panel.style.display="flex";edit.textContent="EDITING...";toast("DRAG BUTTONS TO MOVE");};
+ const reset=()=>{hud.classList.remove("custom-layout");scale=1;setSize();for(const el of controls){el.style.left="";el.style.top="";el.style.right="";el.style.bottom="";el.style.position="";}try{localStorage.removeItem(key);}catch(e){}};
+ const open=()=>{editing=true;hud.classList.add("custom-layout","layout-edit");panel.style.display="flex";edit.textContent="EDITING...";toast("DRAG BUTTONS TO MOVE");};
  const close=()=>{editing=false;activeDrag=null;hud.classList.remove("layout-edit");panel.style.display="none";edit.textContent="EDIT BUTTONS";};
  edit.addEventListener("click",()=>editing?close():open());
  $("layoutClose").addEventListener("click",close);
