@@ -74,5 +74,24 @@
  <div id="toast"></div>
 </div>
 <div class="panel" id="panel"><h2 id="panelTitle">SNAKE WORLD</h2><div id="panelBody"></div><button id="panelClose" class="secondary">CLOSE</button></div>
+<script>
+(function(){
+  function openLobby(){
+    var intro=document.getElementById("introScreen"),menu=document.getElementById("mainMenu");
+    if(intro)intro.style.display="none";
+    if(menu){menu.style.display="flex";menu.style.opacity="1";}
+  }
+  function startFallback(){
+    var intro=document.getElementById("introScreen"),menu=document.getElementById("mainMenu"),hud=document.querySelector(".hud");
+    if(intro)intro.style.display="none";
+    if(menu)menu.style.display="none";
+    if(hud)hud.style.display="block";
+  }
+  var intro=document.getElementById("introScreen"),start=document.getElementById("startGameBtn");
+  if(intro){intro.addEventListener("click",openLobby);intro.addEventListener("touchend",openLobby,{passive:true});}
+  if(start)start.addEventListener("click",startFallback);
+  window.setTimeout(function(){if(intro&&intro.style.display!=="none")openLobby();},4500);
+})();
+</script>
 <script type="module" src="./js/three-world.js"></script>
 </body></html>
