@@ -2,7 +2,7 @@ name: Build Snake Gaming World 2 APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, restore-3d-game-main-safe]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +14,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install web game dependencies
+        run: npm install
+      - name: Build bundled 3D game
+        run: npm run build:web
+      - name: Copy bundled game into Android assets
+        run: |
+          mkdir -p app/src/main/assets
+          cp -R www/. app/src/main/assets/
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -23,18 +35,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Prepare game assets
-        run: |
-          mkdir -p app/src/main/assets/css app/src/main/assets/js
-          cp index.html app/src/main/assets/index.html
-          cp -R css/. app/src/main/assets/css/
-          cp -R js/. app/src/main/assets/js/
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Snake-Gaming-World-2-APK
+          name: Snake-Gaming-World-2-3D-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14

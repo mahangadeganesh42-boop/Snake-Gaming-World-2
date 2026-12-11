@@ -1,0 +1,6 @@
+{
+  "appId": "com.snakegamingworld.game",
+  "appName": "Snake World",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
