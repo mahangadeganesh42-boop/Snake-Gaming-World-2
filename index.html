@@ -1,97 +1,36 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#10251b">
-<title>SNAKE WORLD</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101912"><title>BATTLEFIELD SURVIVAL</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;color:#fff;font-family:Arial,sans-serif;touch-action:none}
-#world{position:fixed;inset:0;z-index:0}#world canvas{display:block;width:100%;height:100%}
-.hud{position:fixed;inset:0;z-index:2;pointer-events:none}
-.top{position:absolute;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.brand{font-weight:900;letter-spacing:1px;font-size:clamp(14px,3.5vw,20px);text-shadow:0 2px 5px #000}
-.stats{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.pill{background:#071b19cc;border:1px solid #b5e7c755;border-radius:9px;padding:6px 9px;min-width:58px;text-align:center;backdrop-filter:blur(6px)}.pill small{display:block;font-size:9px;color:#b8d6c6}.pill b{font-size:14px}
-.mission{position:absolute;top:58px;left:10px;width:min(260px,65vw);background:#071b19c9;border:1px solid #b5e7c744;border-radius:10px;padding:8px 10px;backdrop-filter:blur(6px)}.mission strong{font-size:11px}.mission p{font-size:10px;color:#d4e7dc;margin:4px 0}.bar{height:5px;background:#536b5c;border-radius:9px;overflow:hidden}.bar i{display:block;width:0;height:100%;background:#f6c85b}
-#minimap{position:absolute;right:10px;top:60px;width:88px;height:88px;border:1px solid #d5f2d477;border-radius:10px;background:#09251dcc;display:none}
-.joystick{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#0b251d88;border:2px solid #d7f4d866;pointer-events:auto;touch-action:none}
-.stick{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#d5f3dfaa;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
-.actions{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto}
-.act{height:66px;border-radius:50%;border:2px solid #e3f6dc99;background:#0a251dcc;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.small:active{transform:scale(.95);background:#326c48}.act.active{background:#b07824;border-color:#ffe59a;box-shadow:0 0 0 3px #f6c85b55,0 3px 12px #0009}
-#collect{background:#b07824e8}#build{background:#237b55e8}
-.camera{position:absolute;right:12px;top:158px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52vw;pointer-events:auto}.small{border:1px solid #e4f6df77;background:#0a251dcc;color:#fff;border-radius:9px;padding:9px 10px;font-size:10px;font-weight:bold}
-.menu{position:absolute;left:10px;top:158px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}.menu button{border:1px solid #d5f2d455;background:#0a251dcc;color:#fff;border-radius:8px;padding:8px 9px;font-size:10px;font-weight:bold}
-.panel{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:80vh;overflow:auto;background:#10271ff5;border:1px solid #bce9c477;border-radius:16px;padding:16px;box-shadow:0 12px 45px #000c;display:none;pointer-events:auto}
-.panel h2{margin:0 0 10px;color:#f5d27a}.panel p{font-size:13px;line-height:1.5;color:#d7e6dc}.panel button{background:#e9c56d;color:#18251c;border:0;border-radius:9px;padding:10px 13px;font-weight:bold;margin:4px}.panel button.secondary{background:#385747;color:#fff}.panel .item{display:flex;align-items:center;justify-content:space-between;padding:9px;border-bottom:1px solid #ffffff20;font-size:13px}
-#toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#071b19e8;padding:12px 18px;border:1px solid #e8d18a;border-radius:12px;font-weight:bold;display:none;text-align:center;max-width:85vw}
-#editHint{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#081d18dd;padding:8px 12px;border-radius:9px;font-size:11px;display:none}
-@media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:6px;right:8px}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
-
-#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b37a8 0%,#10271d99 48%,#050d0bba 100%);text-align:center;backdrop-filter:blur(1px)}
-#introScreen:before,#introScreen:after{content:"";position:absolute;width:70vmax;height:70vmax;border:1px solid #d9edb522;border-radius:50%;animation:orbit 18s linear infinite}
-#introScreen:after{width:48vmax;height:48vmax;animation-direction:reverse;border-color:#eacb7340}
-.introGlow{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#d9edb512 48%,transparent 68%);animation:shine 4s ease-in-out infinite}
-.introTitle{z-index:1;position:absolute;top:11%;left:0;right:0;font-size:clamp(36px,10vw,68px);font-weight:1000;letter-spacing:5px;color:#f4d77f;text-shadow:0 0 12px #e8bb54,0 0 35px #a9d58a;animation:titleIn 1.5s cubic-bezier(.2,.8,.2,1) both}
-.introName{z-index:1;position:absolute;top:23%;left:0;right:0;margin-top:0;font-size:clamp(16px,4.5vw,25px);font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #d9edb5;animation:nameIn 2s .6s both}
-.introSub{z-index:1;position:absolute;top:30%;left:0;right:0;margin-top:0;color:#c4d8c4;font-size:11px;letter-spacing:4px}
-.introHint{z-index:1;position:absolute;bottom:10%;font-size:12px;color:#f4d77f;letter-spacing:2px;animation:pulse 1.4s infinite}
-#mainMenu{position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#07150cc9,#07150ce8),radial-gradient(ellipse at center,#315b37,#07120d)}
-.menuCard{width:min(92vw,430px);max-height:90vh;overflow:auto;padding:22px;border:1px solid #d9c47b88;border-radius:20px;background:#10251bed;box-shadow:0 15px 60px #000b;text-align:center;backdrop-filter:blur(12px)}
-.menuLogo{font-size:clamp(30px,8vw,48px);font-weight:1000;letter-spacing:4px;color:#f4d77f;text-shadow:0 0 18px #d7a84b}
-.menuOwner{margin:8px 0 20px;color:#e8f2e4;font-size:14px;letter-spacing:3px;font-weight:bold}
-.lobbyBtn{width:100%;padding:14px 12px;margin:5px 0;border:1px solid #d9c47b77;border-radius:11px;background:linear-gradient(110deg,#9d7132,#e6c56d);color:#142116;font-size:14px;font-weight:1000;letter-spacing:1px}
-.lobbyBtn.secondary{background:#294737;color:#fff;border-color:#b9d8b555}
-.menuGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.menuGrid .lobbyBtn{margin:0;padding:12px 5px;font-size:11px}
-@keyframes orbit{to{transform:rotate(360deg)}}
-@keyframes shine{0%,100%{transform:translateX(-45%)}50%{transform:translateX(45%)}}
-@keyframes titleIn{from{opacity:0;transform:scale(.65) translateY(35px);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
-@keyframes nameIn{from{opacity:0;transform:translateY(25px);letter-spacing:12px}to{opacity:1;transform:translateY(0);letter-spacing:4px}}
-@keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
-</style>
-</head>
-<body>
-<div id="introScreen"><div class="introGlow"></div><div class="introTitle">SNAKE WORLD</div><div class="introName">GANESH MAHANGADE</div><div class="introSub">OFFLINE FOREST ADVENTURE</div><div class="introHint">TAP TO CONTINUE</div></div>
-<div id="mainMenu"><div class="menuCard"><div class="menuLogo">SNAKE WORLD</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
-
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101912;color:#fff;font-family:Arial,sans-serif;touch-action:none}#world{position:fixed;inset:0}#world canvas{width:100%;height:100%;display:block}
+#lobby{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#07110de8,#14291bd9),radial-gradient(ellipse,#506a3a,#101912);padding:18px}
+.card{width:min(94vw,460px);padding:24px;border:1px solid #c9b47788;border-radius:18px;background:#101c17ed;box-shadow:0 15px 50px #000b;text-align:center}.logo{font-size:clamp(32px,9vw,54px);font-weight:1000;letter-spacing:4px;color:#e6ca7b;text-shadow:0 3px 18px #a17b32}.sub{font-size:11px;letter-spacing:4px;color:#c8d1c3;margin:8px 0 24px}.btn{border:1px solid #d9c78c88;border-radius:10px;background:linear-gradient(110deg,#94703b,#e0c16b);color:#101810;font-weight:900;padding:14px 18px;font-size:14px}.start{width:100%;font-size:18px;padding:17px}.note{font-size:11px;color:#b8c4b8;margin-top:15px;line-height:1.5}
+.hud{position:fixed;inset:0;z-index:3;pointer-events:none}.top{position:absolute;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.brand{font-size:13px;font-weight:1000;letter-spacing:1.4px;text-shadow:0 2px 6px #000}.stats{display:flex;gap:5px}.stat{min-width:58px;text-align:center;background:#07130edb;border:1px solid #dce9d155;border-radius:8px;padding:6px}.stat small{display:block;color:#b9c6b9;font-size:9px}.stat b{font-size:15px}
+.health{position:absolute;left:10px;top:55px;width:145px;background:#07130edb;border-radius:7px;padding:6px}.health small{font-size:9px}.bar{height:6px;background:#455248;border-radius:6px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;width:100%;background:#5dc66c}
+#map{position:absolute;right:10px;top:58px;width:92px;height:92px;border:1px solid #dce9d177;border-radius:9px;background:#15271dcc}
+.joy{position:absolute;left:16px;bottom:calc(20px + env(safe-area-inset-bottom));width:122px;height:122px;border-radius:50%;background:#07130e99;border:2px solid #dce9d177;pointer-events:auto;touch-action:none}.knob{position:absolute;left:50%;top:50%;width:48px;height:48px;transform:translate(-50%,-50%);border-radius:50%;background:#dce9dccc;border:2px solid white}
+.actions{position:absolute;right:10px;bottom:calc(15px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,68px);gap:7px;pointer-events:auto}.act{height:60px;border-radius:50%;border:1px solid #e4eddfaa;background:#091a13e8;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.act.on{background:#a77a31;border-color:#ffe6a0}
+.camera{position:absolute;right:10px;top:160px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}.small{border:1px solid #dce9d177;border-radius:8px;background:#091a13dd;color:#fff;padding:8px;font-size:9px;font-weight:bold}
+#toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#07130eed;border:1px solid #e2c77b;border-radius:9px;padding:11px 15px;display:none;font-size:12px;font-weight:bold;text-align:center}
+#end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#030805d9}.endcard{background:#14251b;border:1px solid #d9c77c;border-radius:14px;padding:25px;text-align:center;width:85vw}
+@media(max-width:390px){.joy{width:106px;height:106px;left:10px}.knob{width:42px;height:42px}.actions{grid-template-columns:repeat(2,61px);gap:5px}.act{width:61px;height:56px;font-size:9px}.stat{min-width:51px}.camera{top:160px}}
+</style></head><body>
 <div id="world"></div>
-<div class="hud">
- <div class="top"><div class="brand">🌲 SNAKE WORLD</div><div class="stats">
-  <div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div><div class="pill"><small>APPLES</small><b id="apples">0/10</b></div><div class="pill"><small>HEALTH</small><b id="health">100</b></div>
- </div></div>
- <div class="mission"><strong id="missionTitle">LEVEL 1 • जंगल की सफाई</strong><p id="missionText">3 दुश्मनों को हराओ और अगला Level खोलो.</p><div class="bar"><i id="progress"></i></div></div>
- <canvas id="minimap" width="128" height="128"></canvas>
- <div class="menu">
-  <button id="mapBtn">🗺 MAP</button>
-  <button id="villageBtn">🏘 VILLAGE</button><button id="rewardBtn">🎁 DAILY REWARD</button><button id="soundBtn">🔊 SOUND ON</button><button id="voiceBtn">🗣 HINDI VOICE ON</button><button id="shopBtn">🛒 SHOP</button><button id="characterBtn">🧍 CHARACTER</button><button id="missionBtn">📋 MISSIONS</button><button id="hudBtn">⚙ CUSTOM HUD</button>
- </div>
- <div class="camera" id="camera"><button class="small" id="zoomOut">CAM −</button><button class="small" id="zoomIn">CAM +</button><button class="small" id="lookBack">LOOK BACK</button><button class="small" id="cameraMode">THIRD PERSON</button><button class="small" id="cameraReset">RESET CAM</button></div>
- <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
- <div class="actions" id="actions">
-  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button><button class="act" id="fight">⚔ FIGHT</button><button class="act" id="shoot">🔫 SHOOT</button>
- </div>
- <div id="editHint">बटन को पकड़कर अपनी जगह बदलें • DONE दबाएँ</div>
- <div id="toast"></div>
+<div id="lobby"><div class="card"><div class="logo">BATTLEFIELD</div><div class="sub">SURVIVAL • THIRD PERSON SHOOTER</div><button class="btn start" id="start">▶ START BATTLE</button><div class="note">ELIMINATE ENEMIES • SURVIVE THE BATTLE<br>Mobile joystick + camera controls</div></div></div>
+<div class="hud" id="hud" style="display:none">
+ <div class="top"><div class="brand">BATTLEFIELD / SOLO</div><div class="stats"><div class="stat"><small>ALIVE</small><b id="alive">6</b></div><div class="stat"><small>KILLS</small><b id="kills">0</b></div><div class="stat"><small>AMMO</small><b id="ammo">30/90</b></div></div></div>
+ <div class="health"><small>HEALTH <b id="hp">100</b></small><div class="bar"><i id="hpbar"></i></div></div>
+ <canvas id="map" width="128" height="128"></canvas>
+ <div class="camera"><button class="small" id="zoomIn">CAM +</button><button class="small" id="zoomOut">CAM −</button><button class="small" id="look">LOOK BACK</button></div>
+ <div class="joy" id="joy"><div class="knob" id="knob"></div></div>
+ <div class="actions">
+  <button class="act" id="fire">FIRE</button><button class="act" id="aim">AIM</button>
+  <button class="act" id="crouch">CROUCH</button><button class="act" id="jump">JUMP</button>
+  <button class="act" id="sprint">SPRINT</button><button class="act" id="reload">RELOAD</button>
+ </div><div id="toast"></div>
 </div>
-<div class="panel" id="panel"><h2 id="panelTitle">SNAKE WORLD</h2><div id="panelBody"></div><button id="panelClose" class="secondary">CLOSE</button></div>
-<script>
-(function(){
-  function openLobby(){
-    var intro=document.getElementById("introScreen"),menu=document.getElementById("mainMenu");
-    if(intro)intro.style.display="none";
-    if(menu){menu.style.display="flex";menu.style.opacity="1";}
-  }
-  function startFallback(){
-    var intro=document.getElementById("introScreen"),menu=document.getElementById("mainMenu"),hud=document.querySelector(".hud");
-    if(intro)intro.style.display="none";
-    if(menu)menu.style.display="none";
-    if(hud)hud.style.display="block";
-  }
-  var intro=document.getElementById("introScreen"),start=document.getElementById("startGameBtn");
-  if(intro){intro.addEventListener("click",openLobby);intro.addEventListener("touchend",openLobby,{passive:true});}
-  if(start)start.addEventListener("click",startFallback);
-  window.setTimeout(function(){if(intro&&intro.style.display!=="none")openLobby();},4500);
-})();
-</script>
-<script type="module" src="./js/three-world.js"></script>
+<div id="end"><div class="endcard"><h2 id="endtitle">BATTLE OVER</h2><p id="endtext"></p><button class="btn" id="again">PLAY AGAIN</button></div></div>
+<script type="module" src="./js/pubg-game.js"></script>
 </body></html>
