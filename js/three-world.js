@@ -559,6 +559,50 @@ function updateEnemies(dt,now){
 }
 
 function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);updateEnemies(dt,now);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*(crouching?2.4:sprinting?8.2:5.1));player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}waterfallMist.forEach(p=>{p.phase+=dt*1.4;p.mesh.position.y=p.base.y+Math.sin(p.phase)*.38;p.mesh.position.x=p.base.x+Math.sin(p.phase*.7)*.35;p.mesh.material.opacity=.18+(.14*(.5+.5*Math.sin(p.phase*1.8)))});mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);const playerGun=player.userData.gun;if(playerGun){const active=now<playerGun.userData.flashUntil;playerGun.userData.muzzleFlash.visible=active;playerGun.userData.muzzleLight.intensity=active?3.8:0;playerGun.userData.recoil=Math.max(0,(playerGun.userData.recoil||0)-dt*7.5);playerGun.position.z=.22+playerGun.userData.recoil*.13;playerGun.rotation.x=-.04-playerGun.userData.recoil*.15;if(!active&&player.userData.arms?.length){player.userData.arms[1].rotation.x=moving?gait*.52:0;player.userData.elbows[1].rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+Math.PI))*.3:0}}renderer.render(scene,camera);if(now%400<20)drawMap()}
+
+// ===== HD WORLD GRAPHICS PASS =====
+// Procedural ground texture, atmospheric sky, foliage details and real-time shadows.
+function makeGroundTexture(){
+  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=512;
+  const ctx=canvas.getContext("2d");ctx.fillStyle="#526f3d";ctx.fillRect(0,0,512,512);
+  let seed=731;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+  for(let i=0;i<14500;i++){const x=rand()*512,y=rand()*512,r=.5+rand()*2.2;ctx.fillStyle=rand()>.5?"rgba(164,174,99,.20)":"rgba(24,54,25,.22)";ctx.beginPath();ctx.ellipse(x,y,r,r*(.35+rand()),rand()*Math.PI,0,Math.PI*2);ctx.fill()}
+  for(let i=0;i<180;i++){const x=rand()*512,y=rand()*512;ctx.strokeStyle="rgba(190,178,119,.12)";ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+rand()*7-3,y-2-rand()*5);ctx.stroke()}
+  const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(24,24);tex.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return tex;
+}
+mats.grass.map=makeGroundTexture();mats.grass.color.set(0xffffff);mats.grass.needsUpdate=true;
+const skyCanvas=document.createElement("canvas");skyCanvas.width=2;skyCanvas.height=256;
+const skyCtx=skyCanvas.getContext("2d"),skyGrad=skyCtx.createLinearGradient(0,0,0,256);
+skyGrad.addColorStop(0,"#244c78");skyGrad.addColorStop(.48,"#82b7ce");skyGrad.addColorStop(1,"#d6d9bd");skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,2,256);
+const skyTex=new THREE.CanvasTexture(skyCanvas);
+const skyDome=new THREE.Mesh(new THREE.SphereGeometry(470,24,16),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false}));
+skyDome.renderOrder=-10;scene.add(skyDome);
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(4.2,20,16),new THREE.MeshBasicMaterial({color:0xffe8b0}));
+sunDisc.position.copy(sun.position).normalize().multiplyScalar(360);scene.add(sunDisc);
+const detailRockMat=new THREE.MeshStandardMaterial({color:0x777b6b,roughness:1});
+const bushMats=[0x294f2d,0x38683a,0x4b7540].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+for(let i=0;i<115;i++){
+  const a=i*2.399,r=18+(i%23)*4.1,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(Math.abs(x)<12&&Math.abs(z)<13)continue;
+  const bush=new THREE.Group();bush.position.set(x,0,z);
+  for(let j=0;j<3;j++){const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry(.65+(j%2)*.22,1),bushMats[(i+j)%3]);leaf.position.set((j-1)*.48,.48+(j%2)*.16,(j%2)*.28);leaf.scale.set(1,.8,1);bush.add(leaf)}
+  bush.rotation.y=(i%9)*.7;scene.add(bush);
+  if(i%3===0){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.12,1),detailRockMat);rock.position.set(x+1.1,.18,z-.8);rock.scale.set(1.4,.7,1);scene.add(rock)}
+}
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-125;sun.shadow.camera.right=125;sun.shadow.camera.top=125;sun.shadow.camera.bottom=-125;sun.shadow.camera.near=1;sun.shadow.camera.far=260;sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+scene.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true}});
+floor.receiveShadow=true;
+function applyGraphicsQuality(q){
+  const ratios={Low:1,Medium:1.25,High:1.5,Ultra:1.7};
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratios[q]||1.5));
+  renderer.shadowMap.enabled=q!=="Low";
+  sun.castShadow=q==="High"||q==="Ultra";
+  sun.shadow.mapSize.set(q==="Ultra"?3072:q==="High"?2048:1024,q==="Ultra"?3072:q==="High"?2048:1024);
+  renderer.setSize(innerWidth,innerHeight);
+}
+applyGraphicsQuality(localStorage.getItem("snakeWorldGraphics")||"High");
+
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
 
 
@@ -731,9 +775,7 @@ function settingsPanel(){
   $("settingsHud").onclick=()=>{ $("panel").style.display="none";$("mainMenu").style.display="none";enterGame();$("hudBtn").click(); };
   $("saveSettings").onclick=()=>{
     const q=$("graphicsSetting").value;localStorage.setItem("snakeWorldGraphics",q);
-    const ratios={Low:1,Medium:1.25,High:1.5,Ultra:1.7};
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratios[q]||1.5));
-    renderer.setSize(innerWidth,innerHeight);
+    applyGraphicsQuality(q);
     toast("Settings सेव हो गईं");$("panel").style.display="none";
     if(!gameStarted)$("mainMenu").style.display="flex";
   };
