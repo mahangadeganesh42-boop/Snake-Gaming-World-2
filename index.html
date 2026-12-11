@@ -17,7 +17,7 @@
 .joystick{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#0b251d88;border:2px solid #d7f4d866;pointer-events:auto;touch-action:none}
 .stick{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#d5f3dfaa;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
 .actions{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto}
-.act{height:66px;border-radius:50%;border:2px solid #e3f6dc99;background:#0a251dcc;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.small:active{transform:scale(.95);background:#326c48}
+.act{height:66px;border-radius:50%;border:2px solid #e3f6dc99;background:#0a251dcc;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.small:active{transform:scale(.95);background:#326c48}.act.active{background:#b07824;border-color:#ffe59a;box-shadow:0 0 0 3px #f6c85b55,0 3px 12px #0009}
 #collect{background:#b07824e8}#build{background:#237b55e8}
 .camera{position:absolute;right:12px;top:158px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52vw;pointer-events:auto}.small{border:1px solid #e4f6df77;background:#0a251dcc;color:#fff;border-radius:9px;padding:9px 10px;font-size:10px;font-weight:bold}
 .menu{position:absolute;left:10px;top:158px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}.menu button{border:1px solid #d5f2d455;background:#0a251dcc;color:#fff;border-radius:8px;padding:8px 9px;font-size:10px;font-weight:bold}
@@ -68,7 +68,7 @@
  <div class="camera" id="camera"><button class="small" id="zoomOut">CAM −</button><button class="small" id="zoomIn">CAM +</button><button class="small" id="lookBack">LOOK BACK</button><button class="small" id="cameraMode">THIRD PERSON</button><button class="small" id="cameraReset">RESET CAM</button></div>
  <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
  <div class="actions" id="actions">
-  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="catch">CATCH</button><button class="act" id="build">BUILD</button>
+  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="catch">CATCH</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button>
  </div>
  <div id="editHint">बटन को पकड़कर अपनी जगह बदलें • DONE दबाएँ</div>
  <div id="toast"></div>
