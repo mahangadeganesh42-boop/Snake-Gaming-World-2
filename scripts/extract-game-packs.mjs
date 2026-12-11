@@ -45,3 +45,45 @@ for (const pack of packs) {
   writeFileSync(destination, data);
   console.log(`Extracted ${pack.label}: ${entry.entryName} -> ${pack.output} (${data.length} bytes)`);
 }
+
+// Download a compact, phone-friendly selection of original CC0 GLB assets.
+// The files are bundled into the APK, so gameplay does not depend on a live CDN.
+const worldAssets = [
+  ["assets/buildings/k-city-suburban-building-type-a.glb", "public/models/world/suburban-house.glb"],
+  ["assets/buildings/k-city-industrial-building-h.glb", "public/models/world/industrial-building.glb"],
+  ["assets/nature/k-nature-tree-oak.glb", "public/models/world/tree-oak.glb"],
+  ["assets/nature/k-nature-tree-pinetalla.glb", "public/models/world/tree-pine.glb"],
+  ["assets/nature/q-nature150-commontree-3.glb", "public/models/world/tree-common.glb"],
+  ["assets/nature/k-nature-rock-smalla.glb", "public/models/world/rock-a.glb"],
+  ["assets/nature/k-nature-cliff-rock.glb", "public/models/world/cliff-rock.glb"],
+  ["assets/nature/k-nature-plant-bush.glb", "public/models/world/bush.glb"],
+  ["assets/weapons/q-guns50-assaultrifle-1.glb", "public/models/world/assault-rifle.glb"],
+  ["assets/weapons/k-weapon-pistol.glb", "public/models/world/pistol.glb"]
+];
+
+for (const [remotePath, outputPath] of worldAssets) {
+  const destination = resolve(outputPath);
+  mkdirSync(dirname(destination), { recursive: true });
+  const url = `https://raw.githubusercontent.com/Touhid-HZ/shooter-asset-library/main/${remotePath}`;
+  let response;
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status} for ${remotePath}`);
+      const data = Buffer.from(await response.arrayBuffer());
+      if (data.length < 20 || data.toString("ascii", 0, 4) !== "glTF") {
+        throw new Error(`Invalid GLB data for ${remotePath}`);
+      }
+      writeFileSync(destination, data);
+      console.log(`Downloaded CC0 map asset: ${remotePath} -> ${outputPath} (${data.length} bytes)`);
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      console.warn(`Asset download attempt ${attempt}/3 failed: ${remotePath}`, error.message);
+    }
+  }
+  if (lastError) throw lastError;
+}
+
