@@ -331,6 +331,7 @@ const LEVEL_NAMES=["TRAINING GROUNDS","ABANDONED OUTPOST","SUNSET FRONTLINE","NI
 let maxUnlockedLevel=1;
 try{maxUnlockedLevel=Math.max(1,Math.min(5,Number(localStorage.getItem("bfs_max_level")||1)))}catch(e){}
 function showMenuScreen(id){document.querySelectorAll("#lobby .menuScreen").forEach(el=>el.style.display=el.id===id?"flex":"none");$("lobby").style.display="flex";}
+function renderOutfitPicker(){const box=$("outfitPicker");if(!box)return;box.innerHTML="";outfitNames.forEach((name,i)=>{const tier=i+1,unlocked=tier<=maxUnlockedLevel,btn=document.createElement("button");btn.className="outfitChoice"+(selectedOutfitTier===tier?" active":"");btn.disabled=!unlocked;btn.innerHTML='<span class="outfitSwatch"></span><span>'+name+'<br><small>'+(unlocked?(selectedOutfitTier===tier?"EQUIPPED":"UNLOCKED"):"🔒 LEVEL "+tier)+'</small></span>';btn.addEventListener("click",()=>{if(!unlocked)return;selectedOutfitTier=tier;applyLevelOutfit(player);renderOutfitPicker();});box.appendChild(btn)})}
 function renderLevelList(){
  const list=$("levelList");if(!list)return;list.innerHTML="";
  LEVEL_NAMES.forEach((name,index)=>{const n=index+1,unlocked=n<=maxUnlockedLevel,done=n<maxUnlockedLevel;const row=document.createElement("button");row.className="levelRow "+(unlocked?"unlocked":"locked");row.disabled=!unlocked;const themes=["training","outpost","sunset","night","deep"];row.innerHTML='<span class="levelNum">'+(unlocked?n:"🔒")+'</span><span class="levelScene '+themes[index]+'"><i></i><i></i><i></i><span class="tree"></span></span><span class="levelInfo"><b>LEVEL '+n+' — '+name+'</b><small>'+(done?"MISSION COMPLETED":unlocked?"READY TO DEPLOY":"COMPLETE LEVEL "+(n-1)+" TO UNLOCK")+'</small></span><span class="levelState">'+(done?"✓ DONE":unlocked?"PLAY ▶":"LOCKED")+'</span>';row.addEventListener("click",()=>{if(unlocked){selectedStartLevel=n;startSelectedLevel()}});list.appendChild(row)});
@@ -359,7 +360,7 @@ function continueNextLevel(){
 function initFrontEnd(){
  setTimeout(()=>{if($("splashScreen"))showMenuScreen("mainMenu")},2600);
  $("openLevels").onclick=()=>{ensureAudio();if(!gameStarted)setMusicScene("lobby");renderLevelList();showMenuScreen("levelsScreen")};
- $("openCharacters").onclick=()=>{ensureAudio();if(!gameStarted)setMusicScene("lobby");showMenuScreen("characterScreen")};
+ $("openCharacters").onclick=()=>{ensureAudio();if(!gameStarted)setMusicScene("lobby");renderOutfitPicker();showMenuScreen("characterScreen")};
  $("openSettings").onclick=()=>{ensureAudio();if(!gameStarted)setMusicScene("lobby");showMenuScreen("settingsScreen")};
  document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>showMenuScreen(b.dataset.back));
  $("saveSettings").onclick=()=>{soundOn=$("settingSound").value==="on";$("sound").textContent=soundOn?"SOUND ON":"SOUND OFF";setMusicEnabled($("settingMusic").value==="on");setMusicVolume($("settingMusicVolume").value);const quality=$("settingGraphics").value;const ratio=quality==="low"?1:quality==="balanced"?1.2:1.5;renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratio));renderer.shadowMap.enabled=quality!=="low";toast("SETTINGS SAVED");showMenuScreen("mainMenu")};
