@@ -16,7 +16,7 @@
 #toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#07130eed;border:1px solid #e2c77b;border-radius:9px;padding:11px 15px;display:none;font-size:12px;font-weight:bold;text-align:center}
 #end{position:fixed;inset:0;z-index:9;display:none;align-items:center;justify-content:center;background:#030805d9}.endcard{background:#14251b;border:1px solid #d9c77c;border-radius:14px;padding:25px;text-align:center;width:85vw}
 @media(max-width:390px){.joy{width:106px;height:106px;left:10px}.knob{width:42px;height:42px}.actions{grid-template-columns:repeat(2,61px);gap:5px}.act{width:61px;height:56px;font-size:9px}.stat{min-width:51px}.camera{top:160px}}
-</style></head><body>
+ #scopeOverlay{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at center,transparent 0 31%,#000d 32% 100%)}#scopeOverlay:before{content:"";position:absolute;width:min(72vw,330px);height:min(72vw,330px);left:50%;top:50%;transform:translate(-50%,-50%);border:3px solid #d7d6c4;border-radius:50%;box-shadow:0 0 0 200vmax #0008,inset 0 0 18px #0009}#scopeOverlay:after{content:"";position:absolute;left:50%;top:50%;width:min(72vw,330px);height:min(72vw,330px);transform:translate(-50%,-50%);border-radius:50%;background:linear-gradient(90deg,transparent 49.7%,#171713 49.85% 50.15%,transparent 50.3%),linear-gradient(0deg,transparent 49.7%,#171713 49.85% 50.15%,transparent 50.3%)}</style></head><body>
 <div id="world"></div>
 <div id="lobby"><div class="card"><div class="logo">BATTLEFIELD</div><div class="sub">SURVIVAL • THIRD PERSON SHOOTER</div><div style="font-size:11px;letter-spacing:2px;color:#d8d0ae;margin-bottom:8px">SELECT CHARACTER</div><div class="pick"><button id="pickElena" class="active">ELENA</button><button id="pickMarcus">MARCUS</button></div><button class="btn start" id="start">▶ START BATTLE</button><div class="note">ELIMINATE ENEMIES • SURVIVE THE BATTLE<br>Mobile joystick + camera controls</div></div></div>
 <div class="hud" id="hud" style="display:none">
@@ -29,7 +29,7 @@
   <button class="act" id="fire">FIRE</button><button class="act" id="aim">AIM</button>
   <button class="act" id="crouch">CROUCH</button><button class="act" id="jump">JUMP</button>
   <button class="act" id="sprint">SPRINT</button><button class="act" id="reload">RELOAD</button><button class="act" id="switchWeapon" aria-label="Switch weapon" title="Switch weapon">↶</button>
- </div><div id="toast"></div>
+ </div><div id="scopeOverlay" aria-hidden="true"></div><div id="toast"></div>
 </div>
 <div id="end"><div class="endcard"><h2 id="endtitle">BATTLE OVER</h2><p id="endtext"></p><button class="btn" id="again">PLAY AGAIN</button></div></div>
 <script type="module" src="./js/pubg-game.js"></script>
