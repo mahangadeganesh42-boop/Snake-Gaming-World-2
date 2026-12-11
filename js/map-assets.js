@@ -10,6 +10,11 @@ export function setMapAssetLevel(level) {
 
 const WORLD_ASSETS = [
   { file: "suburban-house.glb", kind: "building", position: [-69, 0, 24], height: 10, rotation: 0 },
+  { file: "commercial-building-a.glb", kind: "building", position: [-70, 0, 76], height: 15, rotation: 0, level: 1 },
+  { file: "commercial-building-f.glb", kind: "building", position: [70, 0, 76], height: 17, rotation: Math.PI, level: 2 },
+  { file: "commercial-building-j.glb", kind: "building", position: [-70, 0, -76], height: 19, rotation: 0, level: 3 },
+  { file: "industrial-building-a.glb", kind: "building", position: [70, 0, -76], height: 14, rotation: Math.PI, level: 4 },
+  { file: "industrial-building-c.glb", kind: "building", position: [0, 0, 82], height: 13, rotation: Math.PI / 2, level: 5 },
   { file: "industrial-building.glb", kind: "building", position: [70, 0, -24], height: 11, rotation: Math.PI, level: 3 },
   { file: "tree-oak.glb", kind: "tree", position: [-58, 0, -52], height: 8 },
   { file: "tree-pine.glb", kind: "tree", position: [-76, 0, -43], height: 9 },
