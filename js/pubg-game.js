@@ -237,6 +237,16 @@ addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updat
  const apply=(data)=>{if(!data)return;hud.classList.add("custom-layout");scale=Math.max(.72,Math.min(1.35,Number(data.scale)||1));setSize();const rect=hud.getBoundingClientRect();for(const el of controls){const p=data.items&&data.items[el.id];if(!p)continue;el.style.left=(Math.max(0,Math.min(1,p.x))*rect.width)+"px";el.style.top=(Math.max(0,Math.min(1,p.y))*rect.height)+"px";el.style.right="auto";el.style.bottom="auto";}};
  const load=()=>{try{const raw=localStorage.getItem(key);if(raw)apply(JSON.parse(raw));}catch(e){}};
  const reset=()=>{hud.classList.remove("custom-layout");scale=1;setSize();for(const el of controls){el.style.left="";el.style.top="";el.style.right="";el.style.bottom="";el.style.position="";}try{localStorage.removeItem(key);}catch(e){}};
+ const presets={
+  two:{joy:{x:.035,y:.73},fire:{x:.865,y:.72},aim:{x:.865,y:.56},crouch:{x:.865,y:.86},jump:{x:.73,y:.86},sprint:{x:.73,y:.70},reload:{x:.73,y:.55},switchWeapon:{x:.60,y:.70}},
+  three:{joy:{x:.035,y:.73},fire:{x:.43,y:.08},aim:{x:.865,y:.48},crouch:{x:.865,y:.84},jump:{x:.73,y:.84},sprint:{x:.73,y:.68},reload:{x:.865,y:.67},switchWeapon:{x:.60,y:.68}},
+  four:{joy:{x:.035,y:.73},fire:{x:.06,y:.12},aim:{x:.865,y:.40},crouch:{x:.865,y:.84},jump:{x:.73,y:.84},sprint:{x:.73,y:.67},reload:{x:.865,y:.66},switchWeapon:{x:.60,y:.67}}
+ };
+ const usePreset=name=>{const p=presets[name];if(!p)return;hud.classList.add("custom-layout");for(const el of controls){const pos=p[el.id];if(!pos)continue;el.style.left=(pos.x*innerWidth)+"px";el.style.top=(pos.y*innerHeight)+"px";el.style.right="auto";el.style.bottom="auto";}save();toast(name.toUpperCase()+" FINGER LAYOUT APPLIED");};
+ $("preset2").addEventListener("click",()=>usePreset("two"));
+ $("preset3").addEventListener("click",()=>usePreset("three"));
+ $("preset4").addEventListener("click",()=>usePreset("four"));
+ $("presetCustom").addEventListener("click",()=>{toast("CUSTOM: DRAG BUTTONS TO MOVE");});
  const open=()=>{const rect=hud.getBoundingClientRect();for(const el of controls){const r=el.getBoundingClientRect();el.style.left=(r.left-rect.left)+"px";el.style.top=(r.top-rect.top)+"px";el.style.right="auto";el.style.bottom="auto";}editing=true;hud.classList.add("custom-layout","layout-edit");panel.style.display="flex";edit.textContent="EDITING...";toast("DRAG BUTTONS TO MOVE");};
  const close=()=>{editing=false;activeDrag=null;hud.classList.remove("layout-edit");panel.style.display="none";edit.textContent="EDIT BUTTONS";};
  edit.addEventListener("click",()=>editing?close():open());
