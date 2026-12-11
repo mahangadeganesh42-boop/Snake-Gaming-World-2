@@ -5,11 +5,13 @@ import android.os.Bundle;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.view.View;
+
+import androidx.webkit.WebViewAssetLoader;
 
 public class MainActivity extends Activity {
     private WebView gameView;
+    private WebViewAssetLoader assetLoader;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -22,17 +24,30 @@ public class MainActivity extends Activity {
             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         );
+
+        assetLoader = new WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+            .build();
+
         gameView = new WebView(this);
         gameView.setBackgroundColor(0xFF071321);
         WebSettings settings = gameView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setAllowFileAccess(true);
-        gameView.setWebViewClient(new WebViewClient());
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+
+        gameView.setWebViewClient(new WebViewAssetLoader.WebViewClient(assetLoader) {
+            @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(
+                WebView view, android.webkit.WebResourceRequest request) {
+                return assetLoader.shouldInterceptRequest(request.getUrl());
+            }
+        });
         gameView.setWebChromeClient(new WebChromeClient());
         setContentView(gameView);
-        gameView.loadUrl("file:///android_asset/index.html");
+        gameView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
     }
 
     @Override
