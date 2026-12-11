@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinnedModel } from "three/addons/utils/SkeletonUtils.js";
 
 const $=id=>document.getElementById(id);
 const root=$("world");
@@ -385,15 +386,63 @@ enemyStatus.id="enemyStatus";
 Object.assign(enemyStatus.style,{position:"fixed",left:"50%",top:"112px",transform:"translateX(-50%)",zIndex:"4",display:"none",padding:"7px 12px",borderRadius:"10px",background:"#351714dd",border:"1px solid #e58c70",color:"#fff",fontSize:"11px",fontWeight:"900",textAlign:"center",pointerEvents:"none",minWidth:"150px"});
 enemyStatus.innerHTML='<div id="enemyName">दुश्मन</div><div style="height:5px;background:#55302a;border-radius:6px;margin-top:5px;overflow:hidden"><i id="enemyHealthBar" style="display:block;width:100%;height:100%;background:#e45b4e"></i></div>';
 document.body.appendChild(enemyStatus);
-function spawnEnemy(x,z){
-  const mesh=makePerson(0x542b25,"male");
-  mesh.scale.setScalar(.96);
-  mesh.position.set(x,0,z);
-  mesh.userData.enemy=true;
-  scene.add(mesh);
-  forestEnemies.push({mesh,x,z,hp:100,maxHp:100,attackWait:1+Math.random(),phase:Math.random()*6,respawnAt:0,dead:false});
+const enemyTemplates={};
+function prepareEnemyTemplate(id){
+  if(enemyTemplates[id]!==undefined)return;
+  enemyTemplates[id]=null;
+  gltfLoader.load(id==="elena"?"./models/elena.glb":"./models/marcus.glb",gltf=>{
+    enemyTemplates[id]=gltf;
+    forestEnemies.forEach((enemy,index)=>{
+      if(enemy.modelId===id&&!enemy.dead)replaceEnemyWithGLB(enemy,index);
+    });
+  },undefined,error=>{console.warn("Enemy GLB load failed:",id,error);enemyTemplates[id]=false});
 }
-enemySpawns.forEach(([x,z])=>spawnEnemy(x,z));
+function makeEnemyGLB(gltf,x,z,index){
+  const model=cloneSkinnedModel(gltf.scene);
+  model.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(model);
+  const size=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  const scale=2.8/Math.max(size.y,.01);
+  model.scale.setScalar(scale);
+  model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+  const root=new THREE.Group();root.add(model);root.position.set(x,0,z);
+  root.userData.enemy=true;root.userData.isGLB=true;
+  const mixer=new THREE.AnimationMixer(model);
+  const clips=gltf.animations||[];
+  const findClip=words=>clips.find(c=>words.some(w=>c.name.toLowerCase().includes(w)));
+  const idleClip=findClip(["idle","stand","breath"])||clips[0];
+  const walkClip=findClip(["walk","run","move"])||idleClip;
+  const attackClip=findClip(["attack","punch","hit","fight"])||walkClip;
+  const actions={idle:idleClip?mixer.clipAction(idleClip):null,walk:walkClip?mixer.clipAction(walkClip):null,attack:attackClip?mixer.clipAction(attackClip):null};
+  const initial=actions.idle||actions.walk;if(initial)initial.play();
+  return {root,mixer,actions,state:"idle",index};
+}
+function setEnemyAnimation(enemy,state){
+  if(!enemy.actions)return;
+  const next=enemy.actions[state]||enemy.actions.idle||enemy.actions.walk;
+  const current=enemy.actions[enemy.state];
+  if(!next||next===current)return;
+  if(current)current.fadeOut(.16);
+  next.reset().fadeIn(.16).play();enemy.state=state;
+}
+function replaceEnemyWithGLB(enemy,index){
+  const template=enemyTemplates[enemy.modelId];
+  if(!template||enemy.dead)return;
+  if(enemy.mesh)scene.remove(enemy.mesh);
+  const visual=makeEnemyGLB(template,enemy.mesh?.position.x??enemy.x,enemy.mesh?.position.z??enemy.z,index);
+  enemy.mesh=visual.root;enemy.mixer=visual.mixer;enemy.actions=visual.actions;enemy.state=visual.state;
+  scene.add(enemy.mesh);
+}
+function spawnEnemy(x,z,index){
+  const modelId=index%2===0?"marcus":"elena";
+  const mesh=makePerson(0x542b25,"male");
+  mesh.scale.setScalar(.96);mesh.position.set(x,0,z);mesh.userData.enemy=true;scene.add(mesh);
+  const enemy={mesh,x,z,hp:100,maxHp:100,attackWait:1+Math.random(),phase:Math.random()*6,respawnAt:0,dead:false,modelId,mixer:null,actions:null,state:"idle"};
+  forestEnemies.push(enemy);
+  prepareEnemyTemplate(modelId);
+}
+enemySpawns.forEach(([x,z],index)=>spawnEnemy(x,z,index));
 function nearestEnemy(maxDistance=Infinity){
   let best=null,dist=maxDistance;
   for(const enemy of forestEnemies){if(enemy.dead)continue;const d=Math.hypot(player.position.x-enemy.mesh.position.x,player.position.z-enemy.mesh.position.z);if(d<dist){dist=d;best=enemy}}
@@ -406,7 +455,8 @@ function enemyAttack(){
   attackCooldown=.62;
   const e=target.enemy;
   e.hp=Math.max(0,e.hp-35);
-  e.mesh.userData.arms.forEach((arm,i)=>{arm.rotation.x=i===0?-1.15:-.45});
+  if(!e.mesh.userData.isGLB)e.mesh.userData.arms.forEach((arm,i)=>{arm.rotation.x=i===0?-1.15:-.45});
+  setEnemyAnimation(e,"attack");
   player.userData.arms?.forEach((arm,i)=>{arm.rotation.x=i===0?-1.05:-.35});
   soundNote(145,.12,"square",.045);
   if(e.hp<=0){
@@ -421,7 +471,7 @@ function updateEnemies(dt,now){
   let closest=null,closestDistance=14;
   forestEnemies.forEach(e=>{
     if(e.dead){
-      if(now>=e.respawnAt){e.dead=false;e.hp=e.maxHp;e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;scene.add(e.mesh)}
+      if(now>=e.respawnAt){e.dead=false;e.hp=e.maxHp;e.attackWait=1+Math.random();if(enemyTemplates[e.modelId])replaceEnemyWithGLB(e,forestEnemies.indexOf(e));else{e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;scene.add(e.mesh)}}
       return;
     }
     const dx=player.position.x-e.mesh.position.x,dz=player.position.z-e.mesh.position.z,d=Math.hypot(dx,dz);
