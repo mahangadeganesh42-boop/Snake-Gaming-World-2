@@ -268,7 +268,7 @@ function drawMap(){
   const px=v=>Math.max(3,Math.min(125,64+v*.48));
   const pz=v=>Math.max(3,Math.min(125,64+v*.48));
   x.fillStyle="#ef4242";applePositions.forEach(p=>{x.beginPath();x.arc(px(p.x),pz(p.z),2,0,Math.PI*2);x.fill()});
-  x.fillStyle="#d4d0c8";mice.forEach(m=>{x.beginPath();x.arc(px(m.mesh.position.x),pz(m.mesh.position.z),2.2,0,Math.PI*2);x.fill()});
+  x.fillStyle="#d4d0c8";mice.forEach(m=>{x.beginPath();x.arc(px(m.mesh.position.x),pz(m.mesh.position.z),2.2,0,Math.PI*2);x.fill()});x.fillStyle="#f07855";forestEnemies.forEach(e=>{if(!e.dead){x.beginPath();x.arc(px(e.mesh.position.x),pz(e.mesh.position.z),2.5,0,Math.PI*2);x.fill()}});
   x.fillStyle="#72d98a";villageNPCs.forEach(n=>{x.fillRect(px(n.mesh.position.x)-1.5,pz(n.mesh.position.z)-1.5,3,3)});
   if(houseBuilt){x.fillStyle="#e8e1c7";x.fillRect(px(-9)-3,pz(-10)-3,6,6)}
   x.fillStyle="#9aa5a5";mountainPins.forEach(p=>{x.beginPath();x.moveTo(px(p.x),pz(p.z)-3);x.lineTo(px(p.x)-3,pz(p.z)+2);x.lineTo(px(p.x)+3,pz(p.z)+2);x.closePath();x.fill()});x.fillStyle="#65dce8";x.fillRect(px(25)-2,pz(-52)-2,4,4);x.fillStyle="#ffcf55";x.beginPath();x.arc(px(player.position.x),pz(player.position.z),4,0,Math.PI*2);x.fill();
@@ -375,7 +375,78 @@ function updateVillageNPCs(dt){
   if(closest)talkButton.textContent="💬 "+closest.data.name+" से बात करें";
 }
 
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*(crouching?2.4:sprinting?8.2:5.1));player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}waterfallMist.forEach(p=>{p.phase+=dt*1.4;p.mesh.position.y=p.base.y+Math.sin(p.phase)*.38;p.mesh.position.x=p.base.x+Math.sin(p.phase*.7)*.35;p.mesh.material.opacity=.18+(.14*(.5+.5*Math.sin(p.phase*1.8)))});mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
+
+// ===== FOREST ENEMY AI & NON-GRAPHIC COMBAT =====
+const forestEnemies=[];
+const enemySpawns=[[-42,-18],[38,-35],[-54,36],[56,42],[4,76]];
+let attackCooldown=0;
+const enemyStatus=document.createElement("div");
+enemyStatus.id="enemyStatus";
+Object.assign(enemyStatus.style,{position:"fixed",left:"50%",top:"112px",transform:"translateX(-50%)",zIndex:"4",display:"none",padding:"7px 12px",borderRadius:"10px",background:"#351714dd",border:"1px solid #e58c70",color:"#fff",fontSize:"11px",fontWeight:"900",textAlign:"center",pointerEvents:"none",minWidth:"150px"});
+enemyStatus.innerHTML='<div id="enemyName">दुश्मन</div><div style="height:5px;background:#55302a;border-radius:6px;margin-top:5px;overflow:hidden"><i id="enemyHealthBar" style="display:block;width:100%;height:100%;background:#e45b4e"></i></div>';
+document.body.appendChild(enemyStatus);
+function spawnEnemy(x,z){
+  const mesh=makePerson(0x542b25,"male");
+  mesh.scale.setScalar(.96);
+  mesh.position.set(x,0,z);
+  mesh.userData.enemy=true;
+  scene.add(mesh);
+  forestEnemies.push({mesh,x,z,hp:100,maxHp:100,attackWait:1+Math.random(),phase:Math.random()*6,respawnAt:0,dead:false});
+}
+enemySpawns.forEach(([x,z])=>spawnEnemy(x,z));
+function nearestEnemy(maxDistance=Infinity){
+  let best=null,dist=maxDistance;
+  for(const enemy of forestEnemies){if(enemy.dead)continue;const d=Math.hypot(player.position.x-enemy.mesh.position.x,player.position.z-enemy.mesh.position.z);if(d<dist){dist=d;best=enemy}}
+  return best?{enemy:best,distance:dist}:null;
+}
+function enemyAttack(){
+  if(!gameStarted||attackCooldown>0)return;
+  const target=nearestEnemy(4.4);
+  if(!target){toast("दुश्मन के पास जाओ");return}
+  attackCooldown=.62;
+  const e=target.enemy;
+  e.hp=Math.max(0,e.hp-35);
+  e.mesh.userData.arms.forEach((arm,i)=>{arm.rotation.x=i===0?-1.15:-.45});
+  player.userData.arms?.forEach((arm,i)=>{arm.rotation.x=i===0?-1.05:-.35});
+  soundNote(145,.12,"square",.045);
+  if(e.hp<=0){
+    e.dead=true;e.respawnAt=performance.now()+9000;scene.remove(e.mesh);
+    coins+=20;save();ui();toast("दुश्मन पर जीत! +20 कॉइन 🪙");
+    speakHindi("शाबाश! आपने दुश्मन को हरा दिया।");
+  }else toast("वार सफल! दुश्मन की ताकत "+e.hp+"%");
+}
+$("fight").addEventListener("click",enemyAttack);
+function updateEnemies(dt,now){
+  attackCooldown=Math.max(0,attackCooldown-dt);
+  let closest=null,closestDistance=14;
+  forestEnemies.forEach(e=>{
+    if(e.dead){
+      if(now>=e.respawnAt){e.dead=false;e.hp=e.maxHp;e.mesh=makePerson(0x542b25,"male");e.mesh.scale.setScalar(.96);e.mesh.position.set(e.x,0,e.z);e.mesh.userData.enemy=true;scene.add(e.mesh)}
+      return;
+    }
+    const dx=player.position.x-e.mesh.position.x,dz=player.position.z-e.mesh.position.z,d=Math.hypot(dx,dz);
+    const chasing=gameStarted&&d<24&&d>2.05;
+    if(chasing&&d>.001){e.mesh.position.x+=(dx/d)*dt*1.55;e.mesh.position.z+=(dz/d)*dt*1.55;e.mesh.rotation.y=Math.atan2(dx,dz)}
+    e.phase+=dt*(chasing?8:1.5);
+    const gait=chasing?Math.sin(e.phase):0;
+    e.mesh.userData.arms.forEach((arm,i)=>{arm.rotation.x=chasing?gait*(i===0?.48:-.48):0});
+    e.mesh.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.58:.58)});
+    if(gameStarted&&d<2.25){
+      e.attackWait-=dt;
+      if(e.attackWait<=0){health=Math.max(0,health-8);e.attackWait=1.25;ui();toast("दुश्मन ने हमला किया! Health -8");soundNote(90,.18,"sawtooth",.035);
+        if(health<=0){health=100;player.position.set(0,0,0);coins=Math.max(0,coins-15);save();ui();toast("आप घायल हुए! सुरक्षित स्थान पर लौटे • 15 कॉइन कम")}
+      }
+    }
+    if(d<closestDistance){closestDistance=d;closest=e}
+  });
+  if(closest&&gameStarted){
+    enemyStatus.style.display="block";
+    $("enemyName").textContent="⚔ "+(closest.hp>0?"दुश्मन • "+Math.ceil(closestDistance)+"m":"");
+    $("enemyHealthBar").style.width=closest.hp+"%";
+  }else enemyStatus.style.display="none";
+}
+
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;if(activeCharacterMixer)activeCharacterMixer.update(dt);updateVillageNPCs(dt);updateEnemies(dt,now);const moving=Math.hypot(moveX,moveY)>.12;if(player.userData.isGLB)setCharacterAnimation(player.userData.jump?"jump":moving?"walk":"idle");if(moving){const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));wish.copy(forward).multiplyScalar(-moveY).addScaledVector(right,moveX).normalize();player.position.addScaledVector(wish,dt*(crouching?2.4:sprinting?8.2:5.1));player.rotation.y=Math.atan2(wish.x,wish.z);walkTime+=dt*10}else walkTime+=dt*2;player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);player.position.z=THREE.MathUtils.clamp(player.position.z,-115,115);player.position.y=0;player.scale.y=crouching?.78:1;const gait=moving?Math.sin(walkTime):0;if(!player.userData.isGLB){player.userData.arms.forEach((arm,i)=>{arm.rotation.x=gait*(i===0?.52:-.52);arm.rotation.z=moving?Math.sin(walkTime+(i===0?0:Math.PI))*.025:0});player.userData.elbows.forEach((elbow,i)=>{elbow.rotation.x=moving?-.14-Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.3:0});player.userData.legs.forEach((leg,i)=>{leg.rotation.x=gait*(i===0?-.62:.62)});player.userData.knees.forEach((knee,i)=>{knee.rotation.x=moving?Math.max(0,Math.sin(walkTime+(i===0?0:Math.PI)))*.78:0});player.userData.body.rotation.z=moving?Math.sin(walkTime)*.012:0;player.userData.body.rotation.x=moving?Math.abs(gait)*.012:0;player.userData.head.rotation.x=0;}if(player.userData.jump){player.position.y=Math.sin(player.userData.jump*Math.PI)*1.7;player.userData.jump+=dt*1.6;if(player.userData.jump>=1){player.userData.jump=0;player.position.y=0}}waterfallMist.forEach(p=>{p.phase+=dt*1.4;p.mesh.position.y=p.base.y+Math.sin(p.phase)*.38;p.mesh.position.x=p.base.x+Math.sin(p.phase*.7)*.35;p.mesh.material.opacity=.18+(.14*(.5+.5*Math.sin(p.phase*1.8)))});mice.forEach((m,i)=>{m.phase+=dt*1.5;m.mesh.position.x=m.x+Math.sin(m.phase)*.45;m.mesh.position.z=m.z+Math.cos(m.phase*.8)*.45;m.mesh.rotation.y=Math.sin(m.phase)*.5});applePositions.forEach((p,i)=>{p.mesh.position.y=.55+Math.sin(now*.002+i)*.12;p.mesh.rotation.y=now*.0007});if(firstPersonCamera){const eye=player.position.clone().add(new THREE.Vector3(0,2.35,0));const forward=new THREE.Vector3(-Math.sin(cameraYaw),0,-Math.cos(cameraYaw));camera.position.lerp(eye,.22);look.copy(eye).add(forward.multiplyScalar(9)).add(new THREE.Vector3(0,cameraPitch*3,0));}else{const cp=new THREE.Vector3(Math.sin(cameraYaw)*cameraDistance,3.8+cameraPitch*5,Math.cos(cameraYaw)*cameraDistance);camera.position.lerp(player.position.clone().add(cp),.12);look.copy(player.position).add(new THREE.Vector3(0,1.5,0));}camera.lookAt(look);renderer.render(scene,camera);if(now%400<20)drawMap()}
 requestAnimationFrame(animate);function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener("resize",resize);ui();toast("स्वागत है! 10 सेब और 3 चूहे खोजो।");
 
 
