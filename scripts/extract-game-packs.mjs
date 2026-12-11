@@ -58,7 +58,18 @@ const worldAssets = [
   ["assets/nature/k-nature-cliff-rock.glb", "public/models/world/cliff-rock.glb"],
   ["assets/nature/k-nature-plant-bush.glb", "public/models/world/bush.glb"],
   ["assets/weapons/q-guns50-assaultrifle-1.glb", "public/models/world/assault-rifle.glb"],
-  ["assets/weapons/k-weapon-pistol.glb", "public/models/world/pistol.glb"]
+  ["assets/weapons/k-weapon-pistol.glb", "public/models/world/pistol.glb"],
+  ["assets/buildings/k-building-barricade-doorway-a.glb", "public/models/world/barricade-door.glb"],
+  ["assets/buildings/k-building-barricade-window-a.glb", "public/models/world/barricade-window.glb"],
+  ["assets/buildings/k-building-border-high.glb", "public/models/world/border-high.glb"],
+  ["assets/weapons/k-weapon-shotgun.glb", "public/models/world/shotgun.glb"],
+  ["assets/weapons/k-weapon-uzi.glb", "public/models/world/uzi.glb"],
+  ["assets/weapons/q-guns50-assaultrifle-2.glb", "public/models/world/assault-rifle-2.glb"],
+  ["assets/weapons/k-weapon-grenade.glb", "public/models/world/grenade.glb"],
+  ["assets/weapons/k-weapon-sniper.glb", "public/models/world/sniper.glb"],
+  ["assets/weapons/k-weapon-machinegun.glb", "public/models/world/machinegun.glb"],
+  ["assets/weapons/q-guns50-assaultrifle-3.glb", "public/models/world/assault-rifle-3.glb"],
+  ["assets/weapons/q-guns50-assaultrifle-4.glb", "public/models/world/assault-rifle-4.glb"]
 ];
 
 for (const [remotePath, outputPath] of worldAssets) {
