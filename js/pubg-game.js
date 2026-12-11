@@ -179,19 +179,21 @@ function findEnemyPathDirection(entity,target,preferred,speed,dt){
 function makeFallback(color=0x354d3c){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.9,5,9),mat(color));body.position.y=1.15;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.27,14,12),mat(0xb98b69));head.position.y=2;g.add(head);const pack=new THREE.Mesh(new THREE.BoxGeometry(.55,.65,.25),mat(0x282e29));pack.position.set(0,1.3,-.36);g.add(pack);return g}
 function fitModel(model){model.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(model),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());const s=2.8/Math.max(size.y,.01);model.scale.setScalar(s);model.position.set(-center.x*s,-b.min.y*s,-center.z*s);return model}
 
-const outfitNames=["STARTER UNIFORM","FIELD TACTICAL","NIGHT OPS","HEAVY ASSAULT","ELITE COMMANDO"];
+const outfitNames=["WOODLAND RECRUIT","FIELD TACTICAL","DESERT RAIDER","NIGHT OPS","ELITE COMMANDO"];let selectedOutfitTier=1;
 function applyLevelOutfit(model=player){
  if(!model)return;
  if(model.userData.levelOutfit){model.remove(model.userData.levelOutfit);model.userData.levelOutfit.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
- const tier=Math.max(1,Math.min(5,level)),gear=new THREE.Group();
- if(tier>1){
-  const palette=[0x53634a,0x344b3b,0x263b35,0x1c302c,0x263c35],accent=[0x8b9b63,0x667b52,0x526b62,0x77816d,0xd1b45d];
+ const tier=Math.max(1,Math.min(5,selectedOutfitTier)),gear=new THREE.Group();
+ {
+  const palette=[0x53634a,0x344b3b,0x80613b,0x1c302c,0x263c35],accent=[0x8b9b63,0x667b52,0xc29a55,0x526b62,0xd1b45d];
   const armor=new THREE.MeshStandardMaterial({color:palette[tier-1],roughness:.82,metalness:.12});
   const trim=new THREE.MeshStandardMaterial({color:accent[tier-1],roughness:.58,metalness:.22});
   const dark=new THREE.MeshStandardMaterial({color:0x202923,roughness:.9});
   const add=(geo,material,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;gear.add(m);};
-  // Chest rig and shoulder protection sit over the existing uniform.
+  // Original layered tactical outfit pieces: vest, webbing, shoulder pads, gloves, boots and field pouches.
   add(new THREE.BoxGeometry(.76,.66,.34),armor,0,1.34,-.015);
+  add(new THREE.BoxGeometry(.78,.09,.37),dark,0,1.03,-.015);
+  for(const side of [-1,1]){add(new THREE.BoxGeometry(.23,.34,.25),dark,side*.19,.22,-.015);add(new THREE.BoxGeometry(.25,.14,.38),armor,side*.19,.08,-.035);add(new THREE.BoxGeometry(.16,.19,.18),dark,side*.57,1.34,-.01);add(new THREE.BoxGeometry(.13,.17,.16),trim,side*.56,.91,-.02)}
   add(new THREE.BoxGeometry(.79,.12,.36),trim,0,1.66,-.02);
   for(const side of [-1,1]){
    add(new THREE.SphereGeometry(.23,10,8),tier>=4?trim:armor,side*.47,1.69,0,0,0,side*.12);
@@ -200,16 +202,16 @@ function applyLevelOutfit(model=player){
   // Field pack, belt pouches and protective helmet.
   add(new THREE.BoxGeometry(.48,.62,.24),dark,0,1.39,.29);
   for(const side of [-1,1])add(new THREE.BoxGeometry(.18,.22,.16),trim,side*.31,1.12,-.2);
-  if(tier>=3){
+  if(tier>=2){
    add(new THREE.SphereGeometry(.34,14,10,0,Math.PI*2,0,Math.PI*.56),armor,0,2.48,0);
    add(new THREE.BoxGeometry(.48,.055,.12),trim,0,2.42,-.12);
   }
-  if(tier>=4){
+  if(tier>=3){
    add(new THREE.BoxGeometry(.9,.16,.38),trim,0,1.12,-.03);
    add(new THREE.BoxGeometry(.22,.34,.24),armor,-.49,1.35,0);
    add(new THREE.BoxGeometry(.22,.34,.24),armor,.49,1.35,0);
   }
-  if(tier>=5){
+  if(tier>=4){
    const badge=new THREE.MeshStandardMaterial({color:0xf0cf69,metalness:.65,roughness:.3,emissive:0x49340b,emissiveIntensity:.35});
    add(new THREE.BoxGeometry(.16,.18,.035),badge,0,1.42,-.205);
    add(new THREE.TorusGeometry(.18,.025,6,16),badge,0,2.49,-.08,Math.PI/2,0,0);
@@ -367,7 +369,7 @@ function initFrontEnd(){
  renderLevelList();
 }
 function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.style.display="none",1700)}
-function updateUI(){$("level").textContent=level+"/5";const outfitLabel=$("outfit");if(outfitLabel)outfitLabel.textContent=outfitNames[Math.max(0,Math.min(4,level-1))];$("hp").textContent=Math.max(0,Math.ceil(health));$("hpbar").style.width=Math.max(0,health)+"%";$("kills").textContent=kills;$("ammo").textContent=ammo+"/"+reserve;$("alive").textContent=enemies.length+1;$("switchWeapon").textContent="↶"}
+function updateUI(){$("level").textContent=level+"/5";const outfitLabel=$("outfit");if(outfitLabel)outfitLabel.textContent=outfitNames[selectedOutfitTier-1];$("hp").textContent=Math.max(0,Math.ceil(health));$("hpbar").style.width=Math.max(0,health)+"%";$("kills").textContent=kills;$("ammo").textContent=ammo+"/"+reserve;$("alive").textContent=enemies.length+1;$("switchWeapon").textContent="↶"}
 function playPainCry(){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume();const now=audioCtx.currentTime;const master=audioCtx.createGain();const limiter=audioCtx.createDynamicsCompressor();limiter.threshold.setValueAtTime(-8,now);limiter.knee.setValueAtTime(4,now);limiter.ratio.setValueAtTime(12,now);limiter.attack.setValueAtTime(.003,now);limiter.release.setValueAtTime(.18,now);master.gain.setValueAtTime(.0001,now);master.gain.linearRampToValueAtTime(.95,now+.09);master.gain.exponentialRampToValueAtTime(.0001,now+1.05);master.connect(limiter);limiter.connect(audioCtx.destination);for(const part of [{f:390,detune:-13,gain:.55},{f:575,detune:11,gain:.28},{f:780,detune:4,gain:.13}]){const o=audioCtx.createOscillator(),g=audioCtx.createGain(),v=audioCtx.createOscillator(),vg=audioCtx.createGain();o.type="sawtooth";o.frequency.setValueAtTime(part.f,now);o.frequency.exponentialRampToValueAtTime(part.f*.58,now+.72);o.detune.value=part.detune;v.frequency.value=6.2;vg.gain.value=part.f*.035;v.connect(vg);vg.connect(o.frequency);g.gain.value=part.gain;o.connect(g);g.connect(master);o.start(now);v.start(now);o.stop(now+1.08);v.stop(now+1.08)}}catch(e){}}function triggerDeath(model){if(model.userData.dead)return;model.userData.dead=true;model.userData.deathElapsed=0;playPainCry();const actions=[model.userData.aimAction,model.userData.shootAction,model.userData.moveAction,model.userData.walkAction,model.userData.runAction,model.userData.idleAction];for(const a of actions)if(a&&a.isRunning())a.fadeOut(.12);const death=model.userData.deathAction;if(death){death.reset();death.setLoop(THREE.LoopOnce,1);death.clampWhenFinished=true;death.setEffectiveWeight(1);death.fadeIn(.12).play()}model.userData.deathStartZ=model.rotation.z||0}function applyDeathFall(model,dt){model.userData.deathElapsed=(model.userData.deathElapsed||0)+dt;if(!model.userData.deathAction){const t=THREE.MathUtils.clamp(model.userData.deathElapsed/1.15,0,1);const ease=t*t*(3-2*t);model.rotation.z=model.userData.deathStartZ+1.42*ease}return model.userData.deathElapsed>=1.4}function endGame(win){setMusicScene(win?"victory":"defeat");setGameAmbience(false);gameOver=true;gameStarted=false;$("end").style.display="flex";$("endtitle").textContent=win?"WINNER WINNER!":"BATTLE OVER";$("endtext").textContent=win?"All enemies eliminated. Kills: "+kills:"You were eliminated. Kills: "+kills;if(!win){$("endtext").textContent+=" | Level "+level+" | Points "+(kills*100);}}
 function reload(){const cfg=weaponData[weaponType];if(!gameStarted||gameOver||isReloading||weaponType==="grenade"||ammo===cfg.mag||reserve===0)return;isReloading=true;reloadTimer=1.55;fireHeld=false;playReloadSound();if(playerAimAction&&playerAimAction.isRunning())playerAimAction.fadeOut(.1);if(playerReloadAction){playerReloadAction.reset();playerReloadAction.setLoop(THREE.LoopOnce,1);playerReloadAction.clampWhenFinished=true;playerReloadAction.setEffectiveWeight(1);playerReloadAction.fadeIn(.12).play()}toast("RELOADING...")}
 function addBullet(start,end,enemy=false){const dir=end.clone().sub(start);const len=dir.length();const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,len,6),enemy?mat(0xff7744):mat(0xffdf86));mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());scene.add(mesh);(enemy?enemyBullets:bullets).push({mesh,life:.22,target:end.clone(),enemy})}
