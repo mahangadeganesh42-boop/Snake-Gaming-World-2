@@ -145,7 +145,7 @@ function walkableHeightAt(x,z){
  return 0;
 }
 function insideHouse(x,z,h){return Math.abs(x-h.x)<h.w/2-.35&&Math.abs(z-h.z)<h.d/2-.35}
-function nearHouseOpening(x,z,h){const front=h.z+h.d/2;const atDoor=Math.abs(x-h.x)<h.doorHalf+.18&&Math.abs(z-front)<1.25;const atWindow=Math.abs(z-h.z)<h.windowHalf+.18&&(Math.abs(x-(h.x-h.w/2))<1.15||Math.abs(x-(h.x+h.w/2))<1.15);return atDoor||atWindow}
+function nearHouseOpening(x,z,h){const front=h.z+h.d/2;const atDoor=Math.abs(x-h.x)<h.doorHalf+.18&&Math.abs(z-front)<1.25;const atWindow=Math.abs(z-h.z)<h.windowHalf+.18&&(Math.abs(x-(h.x-h.w/2))<1.15||Math.abs(x-(h.x+h.w/2))<1.15);const atTerrace=terraceRoutes.some(r=>Math.abs(z-r.bridgeZ)<1.05&&x>=r.bridgeMinX-.25&&x<=r.bridgeMaxX+.25&&Math.abs(r.height-h.h)<.01);return atDoor||atWindow||atTerrace}
 function canMoveThroughHouse(fromX,fromZ,toX,toZ){
  for(const h of houseBounds){const wasInside=insideHouse(fromX,fromZ,h),willBeInside=insideHouse(toX,toZ,h);
   if(wasInside!==willBeInside&&!nearHouseOpening(wasInside?fromX:toX,wasInside?fromZ:toZ,h))return false;
