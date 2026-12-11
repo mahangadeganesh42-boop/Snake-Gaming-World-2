@@ -26,7 +26,7 @@ const ground= new THREE.Mesh(new THREE.PlaneGeometry(420,420),mat(0x65734d));gro
 function makeGroundTexture(){const c=document.createElement("canvas");c.width=c.height=512;const x=c.getContext("2d");x.fillStyle="#65734d";x.fillRect(0,0,512,512);for(let i=0;i<5200;i++){x.fillStyle=Math.random()>.52?"rgba(35,65,34,.20)":"rgba(190,174,112,.15)";x.beginPath();x.arc(Math.random()*512,Math.random()*512,Math.random()*2.4+.4,0,Math.PI*2);x.fill()}for(let i=0;i<90;i++){x.fillStyle="rgba(105,82,49,.10)";x.beginPath();x.ellipse(Math.random()*512,Math.random()*512,Math.random()*18+5,Math.random()*10+3,Math.random(),0,Math.PI*2);x.fill()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(14,14);t.colorSpace=THREE.SRGBColorSpace;return t}ground.material.map=makeGroundTexture();ground.material.needsUpdate=true;
 const roadMat=mat(0x77766a),concrete=mat(0x77796f),wall=mat(0x9a927e),roof=mat(0x514a40),trunk=mat(0x55402c);
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-const houseBounds=[],houseWalls=[];
+const houseBounds=[],houseWalls=[],worldObstacles=[];
 function houseWall(w,h,d,m,x,y,z){const o=box(w,h,d,m,x,y,z);houseWalls.push(o);return o}
 function building(x,z,w=12,d=10,h=5){
  const house={x,z,w,d,h,doorHalf:.95,windowHalf:1.05};houseBounds.push(house);
@@ -63,9 +63,9 @@ function building(x,z,w=12,d=10,h=5){
 const road=new THREE.Mesh(new THREE.PlaneGeometry(13,230),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.015,0);road.receiveShadow=true;scene.add(road);
 const cross=new THREE.Mesh(new THREE.PlaneGeometry(190,10),roadMat);cross.rotation.x=-Math.PI/2;cross.position.set(0,.02,0);cross.receiveShadow=true;scene.add(cross);
 building(-28,-28,14,12,5);building(28,-35,12,14,6);building(-36,35,15,12,5);building(35,34,13,13,5);building(0,-68,18,14,7);building(0,67,17,13,6);
-for(let i=0;i<38;i++){const a=i*2.399,r=55+(i%8)*8,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<23&&Math.abs(z)<23)continue;const g=new THREE.Group();g.position.set(x,0,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,3.8,7),trunk);t.position.y=1.9;g.add(t);for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.4-j*.25,3.7,7),mat([0x294b31,0x345b38,0x426b3e][j]));c.position.y=3.1+j*1.2;g.add(c)}scene.add(g)}
-for(let i=0;i<24;i++){const x=((i*37)%110)-55,z=((i*61)%130)-65;if(Math.abs(x)<15&&Math.abs(z)<15)continue;box(3,1.1,1.2,concrete,x,.55,z)}
-for(let i=0;i<115;i++){const x=((i*71)%178)-89,z=((i*43)%178)-89;if(Math.abs(x)<11||Math.abs(z)<9)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.16,0),mat(i%2?0x686b5b:0x777563));rock.position.set(x,.25+(i%3)*.05,z);rock.rotation.set(i*.3,i*.7,i*.2);rock.castShadow=true;rock.receiveShadow=true;scene.add(rock)}
+for(let i=0;i<38;i++){const a=i*2.399,r=55+(i%8)*8,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<23&&Math.abs(z)<23)continue;const g=new THREE.Group();g.position.set(x,0,z);worldObstacles.push({x,z,r:.62,type:"tree"});const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,3.8,7),trunk);t.position.y=1.9;g.add(t);for(let j=0;j<3;j++){const c=new THREE.Mesh(new THREE.ConeGeometry(2.4-j*.25,3.7,7),mat([0x294b31,0x345b38,0x426b3e][j]));c.position.y=3.1+j*1.2;g.add(c)}scene.add(g)}
+for(let i=0;i<24;i++){const x=((i*37)%110)-55,z=((i*61)%130)-65;if(Math.abs(x)<15&&Math.abs(z)<15)continue;box(3,1.1,1.2,concrete,x,.55,z);worldObstacles.push({x,z,hx:1.7,hz:.82,type:"crate"})}
+for(let i=0;i<115;i++){const x=((i*71)%178)-89,z=((i*43)%178)-89;if(Math.abs(x)<11||Math.abs(z)<9)continue;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%4)*.16,0),mat(i%2?0x686b5b:0x777563));rock.position.set(x,.25+(i%3)*.05,z);rock.rotation.set(i*.3,i*.7,i*.2);worldObstacles.push({x,z,r:.48+(i%4)*.16,type:"rock"});rock.castShadow=true;rock.receiveShadow=true;scene.add(rock)}
 for(let i=0;i<160;i++){const x=((i*29)%190)-95,z=((i*53)%190)-95;if(Math.abs(x)<9||Math.abs(z)<8)continue;const tuft=new THREE.Group();tuft.position.set(x,0,z);for(let k=0;k<3;k++){const blade=new THREE.Mesh(new THREE.ConeGeometry(.055,.55,4),mat(k%2?0x78904c:0x8a9953));blade.position.set((k-1)*.09,.25,0);blade.rotation.z=(k-1)*.22;tuft.add(blade)}scene.add(tuft)}
 const fallbackMat=mat(0x354d3c);
 function insideHouse(x,z,h){return Math.abs(x-h.x)<h.w/2-.35&&Math.abs(z-h.z)<h.d/2-.35}
@@ -77,10 +77,12 @@ function canMoveThroughHouse(fromX,fromZ,toX,toZ){
  }
  return true;
 }
+function blockedByWorldObstacle(x,z,entity){const radius=entity===player ? .48 : .43;for(const o of worldObstacles){if(o.hx){if(Math.abs(x-o.x)<o.hx+radius&&Math.abs(z-o.z)<o.hz+radius)return true;}else if(Math.hypot(x-o.x,z-o.z)<o.r+radius)return true;}return false;}
+function canOccupyWorld(x,z,entity){return canMoveThroughHouse(entity.position.x,entity.position.z,x,z)&&!blockedByWorldObstacle(x,z,entity)}
 function moveEntityWithHouseCollision(entity,dir,speed,dt){
  const ox=entity.position.x,oz=entity.position.z,dx=dir.x*speed*dt,dz=dir.z*speed*dt;
- if(canMoveThroughHouse(ox,oz,ox+dx,oz))entity.position.x+=dx;
- if(canMoveThroughHouse(entity.position.x,oz,entity.position.x,oz+dz))entity.position.z+=dz;
+ if(canOccupyWorld(ox+dx,oz,entity))entity.position.x=ox+dx;
+ if(canOccupyWorld(entity.position.x,oz+dz,entity))entity.position.z=oz+dz;
  return Math.abs(entity.position.x-ox)+Math.abs(entity.position.z-oz)>.0001;
 }
 function moveWithHouseCollision(dir,speed,dt){moveEntityWithHouseCollision(player,dir,speed,dt)}
