@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.ganesh.snakegamingworld'
+    namespace 'com.ganesh.battlefieldsurvival'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.ganesh.snakegamingworld'
+        applicationId 'com.ganesh.battlefieldsurvival'
         minSdk 23
         targetSdk 35
         versionCode 1
