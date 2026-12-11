@@ -15,6 +15,11 @@ const WORLD_ASSETS = [
   { file: "commercial-building-j.glb", kind: "building", position: [-70, 0, -76], height: 19, rotation: 0, level: 3 },
   { file: "industrial-building-a.glb", kind: "building", position: [70, 0, -76], height: 14, rotation: Math.PI, level: 4 },
   { file: "industrial-building-c.glb", kind: "building", position: [0, 0, 82], height: 13, rotation: Math.PI / 2, level: 5 },
+  { file: "commercial-building-b.glb", kind: "building", position: [-92, 0, 8], height: 14, rotation: Math.PI / 2, level: 1 },
+  { file: "commercial-building-c.glb", kind: "building", position: [92, 0, 8], height: 16, rotation: -Math.PI / 2, level: 2 },
+  { file: "commercial-building-d.glb", kind: "building", position: [-92, 0, -42], height: 17, rotation: 0, level: 3 },
+  { file: "industrial-building-b.glb", kind: "building", position: [92, 0, -42], height: 13, rotation: Math.PI, level: 4 },
+  { file: "industrial-building-d.glb", kind: "building", position: [0, 0, -92], height: 15, rotation: 0, level: 5 }
   { file: "industrial-building.glb", kind: "building", position: [70, 0, -24], height: 11, rotation: Math.PI, level: 3 },
   { file: "tree-oak.glb", kind: "tree", position: [-58, 0, -52], height: 8 },
   { file: "tree-pine.glb", kind: "tree", position: [-76, 0, -43], height: 9 },
