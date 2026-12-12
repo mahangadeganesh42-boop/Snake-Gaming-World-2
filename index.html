@@ -27,7 +27,7 @@
 #editHint{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#081d18dd;padding:8px 12px;border-radius:9px;font-size:11px;display:none}
 @media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:6px;right:8px}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
 
-#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b37 0%,#10271d 48%,#050d0b 100%);text-align:center}
+#introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b3790 0%,#10271dba 48%,#050d0bdc 100%);text-align:center}
 #introScreen:before,#introScreen:after{content:"";position:absolute;width:70vmax;height:70vmax;border:1px solid #d9edb522;border-radius:50%;animation:orbit 18s linear infinite}
 #introScreen:after{width:48vmax;height:48vmax;animation-direction:reverse;border-color:#eacb7340}
 .introGlow{position:absolute;inset:0;background:linear-gradient(115deg,transparent 25%,#d9edb512 48%,transparent 68%);animation:shine 4s ease-in-out infinite}
@@ -35,7 +35,7 @@
 .introName{z-index:1;margin-top:18px;font-size:clamp(16px,4.5vw,25px);font-weight:900;letter-spacing:4px;color:#fff;text-shadow:0 0 15px #d9edb5;animation:nameIn 2s .6s both}
 .introSub{z-index:1;margin-top:12px;color:#c4d8c4;font-size:11px;letter-spacing:4px}
 .introHint{z-index:1;position:absolute;bottom:10%;font-size:12px;color:#f4d77f;letter-spacing:2px;animation:pulse 1.4s infinite}
-#mainMenu{position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#07150cc9,#07150ce8),radial-gradient(ellipse at center,#315b37,#07120d)}
+#mainMenu{position:fixed;inset:0;z-index:19;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(#07150c77,#07150cbb),radial-gradient(ellipse at center,#315b3788,#07120dcc)}
 .menuCard{width:min(92vw,430px);max-height:90vh;overflow:auto;padding:22px;border:1px solid #d9c47b88;border-radius:20px;background:#10251bed;box-shadow:0 15px 60px #000b;text-align:center;backdrop-filter:blur(12px)}
 .menuLogo{font-size:clamp(30px,8vw,48px);font-weight:1000;letter-spacing:4px;color:#f4d77f;text-shadow:0 0 18px #d7a84b}
 .menuOwner{margin:8px 0 20px;color:#e8f2e4;font-size:14px;letter-spacing:3px;font-weight:bold}
@@ -52,7 +52,7 @@
 </head>
 <body>
 <div id="introScreen"><div class="introGlow"></div><div class="introTitle">SNAKE WORLD</div><div class="introName">GANESH MAHANGADE</div><div class="introSub">OFFLINE FOREST ADVENTURE</div><div class="introHint">TAP TO CONTINUE</div></div>
-<div id="mainMenu"><div class="menuCard"><div class="menuLogo">SNAKE WORLD</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
+<div id="mainMenu"><div class="menuCard"><div class="menuLogo">SNAKE WORLD</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button><button class="lobbyBtn secondary" id="levelsMenuBtn">🏆 LEVELS</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
 
 <div id="world"></div>
 <div class="hud">
@@ -62,7 +62,7 @@
  <div class="mission"><strong id="missionTitle">LEVEL 1 • जंगल की सफाई</strong><p id="missionText">10 सेब इकट्ठा करो और 3 चूहे पकड़ो।</p><div class="bar"><i id="progress"></i></div></div>
  <canvas id="minimap" width="128" height="128"></canvas>
  <div class="menu">
-  <button id="mapBtn">🗺 MAP</button>
+  <button id="mapBtn">🗺 MAP</button><button id="levelsBtn">🏆 LEVELS</button>
   <button id="villageBtn">🏘 VILLAGE</button><button id="rewardBtn">🎁 DAILY REWARD</button><button id="soundBtn">🔊 SOUND ON</button><button id="voiceBtn">🗣 HINDI VOICE ON</button><button id="shopBtn">🛒 SHOP</button><button id="characterBtn">🧍 CHARACTER</button><button id="missionBtn">📋 MISSIONS</button><button id="hudBtn">⚙ CUSTOM HUD</button>
  </div>
  <div class="camera" id="camera"><button class="small" id="zoomOut">CAM −</button><button class="small" id="zoomIn">CAM +</button><button class="small" id="lookBack">LOOK BACK</button><button class="small" id="cameraMode">THIRD PERSON</button><button class="small" id="cameraReset">RESET CAM</button></div>
