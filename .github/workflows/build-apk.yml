@@ -2,7 +2,7 @@ name: Build Snake Gaming World 2 APK
 
 on:
   push:
-    branches: [main, restore-3d-game-main-safe]
+    branches: [main, restore-3d-game-main-safe, feature/realistic-multistorey-homes]
   workflow_dispatch:
 
 permissions:
