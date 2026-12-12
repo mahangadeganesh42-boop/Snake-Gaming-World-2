@@ -159,10 +159,10 @@ function houseFloorHeight(px,pz){
   const onStairs=Math.abs(px-h.stairX)<h.stairWidth*.72&&pz<=h.stairFront+.25&&pz>=h.stairBack-.25;
   if(onStairs){
    const progress=THREE.MathUtils.clamp((h.stairFront-pz)/(h.stairFront-h.stairBack),0,1);
+   if(player&&player.userData){if(progress>.94)player.userData.floorLevel=1;else if(progress<.06)player.userData.floorLevel=0;}
    return progress*h.floorY;
   }
-  if(pz<h.stairBack+.55)return h.floorY;
-  return 0;
+  return player&&player.userData&&player.userData.floorLevel===1?h.floorY:0;
  }
  return 0;
 }
