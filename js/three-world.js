@@ -175,8 +175,8 @@ function panel(title,html){$("panelTitle").textContent=title;$("panelBody").inne
 function shop(){panel("🛒 CHARACTER SHOP",'<p>नए Characters Level के साथ अनलॉक होंगे। कॉइन से खरीदें।</p><div class="item"><span>Explorer • Level 1</span><b>FREE</b></div><div class="item"><span>Ranger • Level 3</span><button data-buy="ranger">100 🪙</button></div><div class="item"><span>Survivor • Level 5</span><button data-buy="survivor">200 🪙</button></div><div class="item"><span>Forest Guard • Level 8</span><button data-buy="guard">350 🪙</button></div>');$("panelBody").querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>buyCharacter(b.dataset.buy))}
 function buyCharacter(id){const data={ranger:[3,100,0x476a48],survivor:[5,200,0x8a5435],guard:[8,350,0x253d35]}[id];if(level<data[0]){toast("यह Character Level "+data[0]+" पर खुलेगा");return}const owned=JSON.parse(localStorage.getItem("snakeWorldOwned")||'["explorer"]');if(owned.includes(id)){selectCharacter(id,data[2]);return}if(coins<data[1]){toast("कॉइन कम हैं");return}coins-=data[1];owned.push(id);localStorage.setItem("snakeWorldOwned",JSON.stringify(owned));selectCharacter(id,data[2]);save()}
 function selectCharacter(id,color){
-  if(id==="elena"||id==="marcus"){
-    const modelPath=id==="elena"?"./models/elena.glb":"./models/marcus.glb";
+  if(id==="elena"||id==="marcus"||id==="dante"){
+    const modelPath={elena:"./models/elena.glb",marcus:"./models/marcus.glb",dante:"./models/dante.glb"}[id];
     toast(id.toUpperCase()+" 3D character लोड हो रहा है…");
     gltfLoader.load(modelPath,(gltf)=>{
       const model=gltf.scene;
@@ -202,7 +202,18 @@ function selectCharacter(id,color){
       scene.add(player);
       player.position.set(0,0,0);
       activeCharacterMixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
-      if(activeCharacterMixer)activeCharacterMixer.clipAction(gltf.animations[0]).play();
+      activeCharacterActions={};activeCharacterAnimationState="";
+      if(activeCharacterMixer){
+        const clips=gltf.animations||[];
+        const findClip=words=>clips.find(clip=>words.some(word=>clip.name.toLowerCase().includes(word)));
+        const idle=findClip(["idle","stand","breath"])||clips[0];
+        const walk=findClip(["walk","walking","move"])||idle;
+        const run=findClip(["run","sprint"])||walk;
+        const jump=findClip(["jump"])||idle;
+        const attack=findClip(["attack","fire","shoot","rifle","aim"])||idle;
+        for(const [state,clip] of Object.entries({idle,walk,run,jump,attack}))if(clip)activeCharacterActions[state]=activeCharacterMixer.clipAction(clip);
+        setCharacterAnimation("idle");
+      }
       localStorage.setItem("snakeWorldCharacter",id);
       toast(id.toUpperCase()+" character तैयार है!");
     },undefined,(error)=>{console.error("Character model load failed",error);toast("Character लोड नहीं हुआ। दोबारा कोशिश करें।")});
@@ -224,6 +235,7 @@ function characters(){
     '<div class="item"><span>Explorer • Original</span><button data-char="explorer">SELECT</button></div>'+
     '<div class="item"><span>Elena • 3D Character</span><button data-char="elena">SELECT</button></div>'+
     '<div class="item"><span>Marcus • 3D Character</span><button data-char="marcus">SELECT</button></div>'+
+    '<div class="item"><span>Dante • 3D Character + Animation Pack</span><button data-char="dante">SELECT</button></div>'+
     owned.filter(x=>x!=="explorer").map(x=>'<div class="item"><span>'+x+'</span><button data-char="'+x+'">SELECT</button></div>').join(""));
   $("panelBody").querySelectorAll("[data-char]").forEach(b=>{
     b.onclick=()=>{
