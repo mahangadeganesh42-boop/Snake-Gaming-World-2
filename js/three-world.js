@@ -183,7 +183,7 @@ if(houseBuilt)buildHouse();
 function save(){for(const [k,v] of Object.entries({snakeWorldCoins:coins,snakeWorldLevel:level,snakeWorldApples:apples,snakeWorldMice:miceCaught,snakeWorldHouse:houseBuilt,snakeWorldLevelApples:collectedThisLevel,snakeWorldLevelMice:caughtThisLevel}))localStorage.setItem(k,String(v))}
 function toast(t){const el=$("toast");el.textContent=t;el.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.display="none",2100)}
 function ui(){ $("level").textContent=level;$("coins").textContent=coins;$("apples").textContent=collectedThisLevel+"/10";$("health").textContent=health;$("missionTitle").textContent="LEVEL "+level+" • "+(level===1?"जंगल की सफाई":"गाँव का विकास");$("missionText").textContent="10 सेब इकट्ठा करो ("+collectedThisLevel+"/10), 3 चूहे पकड़ो ("+caughtThisLevel+"/3)।";$("progress").style.width=Math.min(100,(collectedThisLevel/10+caughtThisLevel/3)*50)+"%"}
-function completeLevel(){coins+=level*25;level++;collectedThisLevel=0;caughtThisLevel=0;syncEnemyWave();save();ui();toast("LEVEL UNLOCKED! +"+(level-1)*25+" COINS • दुश्मन बढ़ गए!");if(level===2&&!houseBuilt)toast("अब BUILD दबाकर 100 कॉइन में घर बनाओ।")}
+function completeLevel(){const finished=level;coins+=level*25;level++;collectedThisLevel=0;caughtThisLevel=0;syncEnemyWave();save();ui();panel("🏆 LEVEL COMPLETE",'<div style="text-align:center;padding:10px"><div style="font-size:48px;animation:levelWin .8s ease-out">🏆</div><h2 style="color:#f5d27a">LEVEL '+finished+' COMPLETE!</h2><p>शानदार! आपने Level '+finished+' पूरा कर लिया।</p><p><b>+'+(finished*25)+' Coins</b> • Level '+level+' UNLOCKED</p><button id="nextLevelButton">CONTINUE TO LEVEL '+level+'</button></div>');$("nextLevelButton").onclick=()=>{$("panel").style.display="none";toast("Level "+level+" शुरू करें!")};if(level===2&&!houseBuilt)toast("अब BUILD दबाकर 100 कॉइन में घर बनाओ।")}
 function nearbyApple(){let best=-1,d=3.2;applePositions.forEach((p,i)=>{const n=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(n<d){d=n;best=i}});if(best<0){toast("सेब के पास जाओ");return}const p=applePositions.splice(best,1)[0];scene.remove(p.mesh);appleMeshes.splice(best,1);apples++;collectedThisLevel++;if(collectedThisLevel===10){coins+=25;toast("10 सेब पूरे! +25 कॉइन")}else toast("सेब मिला!");addApple((Math.random()-.5)*42,(Math.random()-.5)*42);save();ui();if(collectedThisLevel>=10&&caughtThisLevel>=3)completeLevel()}
 function catchMouse(){let best=-1,d=3.8;mice.forEach((m,i)=>{const n=Math.hypot(player.position.x-m.x,player.position.z-m.z);if(n<d){d=n;best=i}});if(best<0){toast("चूहे के पास जाओ");return}scene.remove(mice[best].mesh);mice.splice(best,1);miceCaught++;caughtThisLevel++;coins+=5;addMouse((Math.random()-.5)*46,(Math.random()-.5)*46);save();ui();toast("चूहा पकड़ा! +5 कॉइन");if(collectedThisLevel>=10&&caughtThisLevel>=3)completeLevel()}
 function build(){if(houseBuilt){toast("आपका घर पहले से बना है");return}if(level<2){toast("घर बनाने के लिए Level 2 पूरा करो");return}if(coins<100){toast("घर के लिए 100 कॉइन चाहिए");return}coins-=100;houseBuilt=true;buildHouse();save();ui();toast("घर बन गया! आपका पहला घर 🏡")}
@@ -262,7 +262,29 @@ function characters(){
     };
   });
 }
-$("panelClose").onclick=()=>$("panel").style.display="none";$("shopBtn").onclick=shop;$("characterBtn").onclick=characters;$("missionBtn").onclick=missions;$("build").onclick=build;$("collect").onclick=nearbyApple;$("catch").onclick=catchMouse;
+function missions(){
+  panel("📋 CURRENT MISSIONS",'<p><b>LEVEL '+level+'</b> • 10 सेब और 3 चूहे इकट्ठा करें।</p>'+
+    '<div class="item"><span>🍎 Apples</span><b>'+collectedThisLevel+'/10</b></div>'+
+    '<div class="item"><span>🐭 Mice caught</span><b>'+caughtThisLevel+'/3</b></div>'+
+    '<div class="item"><span>🪙 Coins</span><b>'+coins+'</b></div>'+
+    '<p>मिशन पूरा होते ही अगला Level अपने आप अनलॉक होगा।</p><button id="missionLevelsButton">VIEW ALL LEVELS</button>');
+  $("missionLevelsButton").onclick=levelsPanel;
+}
+function levelsPanel(){
+  const rows=Array.from({length:30},(_,i)=>{
+    const n=i+1,done=n<level,current=n===level;
+    const state=done?"COMPLETED":current?"UNLOCKED • PLAY NOW":"LOCKED";
+    return '<div class="item"><span>LEVEL '+n+'<br><small>'+state+'</small></span><button data-level="'+n+'" '+(n>level?'disabled':'')+'>'+(done?'DONE':current?'PLAY':'LOCKED')+'</button></div>';
+  }).join("");
+  panel("🏆 LEVEL SELECT",'<p>Levels क्रम से खुलेंगे। पहले पिछले Level का मिशन पूरा करें।</p><div style="max-height:55vh;overflow-y:auto;padding-right:4px">'+rows+'</div>');
+  $("panelBody").querySelectorAll("[data-level]").forEach(b=>b.onclick=()=>{
+    const n=Number(b.dataset.level);
+    if(n<level){toast("यह Level पहले ही पूरा हो चुका है।");return}
+    if(n>level){toast("पहले Level "+(n-1)+" पूरा करें।");return}
+    $("panel").style.display="none";toast("LEVEL "+level+" READY!");
+  });
+}
+$("panelClose").onclick=()=>$("panel").style.display="none";$("levelsBtn").onclick=levelsPanel;$("shopBtn").onclick=shop;$("characterBtn").onclick=characters;$("missionBtn").onclick=missions;$("build").onclick=build;$("collect").onclick=nearbyApple;$("catch").onclick=catchMouse;
 $("jump").onclick=()=>{if(player.userData.jump)return;player.userData.jump=1;toast("JUMP!")};
 let sprinting=false,crouching=false;
 const sprintButton=$("sprint"),crouchButton=$("crouch");
@@ -616,7 +638,7 @@ build=function(){if(!houseBuilt){oldBuild();return}villagePanel();};
 function restoreSelectedCharacter(){
   const id=localStorage.getItem("snakeWorldCharacter");if(!id||id==="explorer")return;
   const colors={ranger:0x476a48,survivor:0x8a5435,guard:0x253d35};
-  if(id==="elena"||id==="marcus"){selectCharacter(id,0x273c55);return}
+  if(id==="elena"||id==="marcus"||id==="dante"){selectCharacter(id,0x273c55);return}
   if(colors[id]){scene.remove(player);player=makePerson(colors[id]);scene.add(player);player.position.set(0,0,0)}
 }
 restoreSelectedCharacter();
@@ -716,6 +738,7 @@ function settingsPanel(){
 $("settingsMenuBtn").onclick=settingsPanel;
 $("characterMenuBtn").onclick=()=>lobbyPanel("🧍 CHARACTER",'<p>Character चुनने और खरीदने के लिए Start Game दबाकर गेम में Character मेन्यू खोलें।</p><button id="openCharacterNow">OPEN CHARACTER MENU</button>');
 $("missionsMenuBtn").onclick=()=>lobbyPanel("📋 MISSIONS",'<p>अपने जंगल के मिशन पूरे करें, सेब और चूहे इकट्ठा करें, फिर गाँव विकसित करें।</p><button id="openMissionsNow">VIEW MISSIONS</button>');
+$("levelsMenuBtn").onclick=levelsPanel;
 $("shopMenuBtn").onclick=()=>lobbyPanel("🛒 SHOP",'<p>गेम में कॉइन कमाकर नए Characters और गाँव की इमारतें खरीदें।</p><button id="openShopNow">OPEN SHOP</button>');
 $("panelBody").addEventListener("click",e=>{
   if(e.target.id==="openCharacterNow"){ $("panel").style.display="none";enterGame();characters()}
