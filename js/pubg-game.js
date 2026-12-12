@@ -67,38 +67,104 @@ const roadMat=mat(0x77766a),concrete=mat(0x77796f),wall=mat(0x9a927e),roof=mat(0
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 const houseBounds=[],houseWalls=[],worldObstacles=[];
 function houseWall(w,h,d,m,x,y,z){const o=box(w,h,d,m,x,y,z);houseWalls.push(o);return o}
-function building(x,z,w=12,d=10,h=5){
- const house={x,z,w,d,h,doorHalf:.95,windowHalf:1.05};houseBounds.push(house);
- const t=.32,front=z+d/2,back=z-d/2,left=x-w/2,right=x+w/2;
- // Four exterior walls are split around a walk-through door and two low windows.
- houseWall((w-1.9)/2,h,t,wall,x-(w+1.9)/4,h/2,front);
- houseWall((w-1.9)/2,h,t,wall,x+(w+1.9)/4,h/2,front);
- houseWall(1.9,h-2.25,t,wall,x, h-(h-2.25)/2,front);
- houseWall(w,h,t,wall,x,h/2,back);
- // Side windows are deliberately full-height openings at ground level for vaulting through.
+function building(x,z,w=12,d=10,h=6.4){
+ const floorY=3.15,totalH=6.35,doorHalf=1.05,windowHalf=1.05;
+ const front=z+d/2,back=z-d/2,left=x-w/2,right=x+w/2,t=.32;
+ const stairX=x+w*.27,stairWidth=2.15,stairFront=front-1.15,stairBack=back+1.15;
+ const house={x,z,w,d,h:totalH,doorHalf,windowHalf,floorY,stairX,stairWidth,stairFront,stairBack};
+ houseBounds.push(house);
+ const trim=mat(0x4b4033),glass=new THREE.MeshStandardMaterial({color:0x73939a,metalness:.35,roughness:.22,transparent:true,opacity:.48});
+ // Ground-floor front wall, with a proper entrance opening.
+ houseWall((w-2.1)/2,totalH,t,wall,x-(w+2.1)/4,totalH/2,front);
+ houseWall((w-2.1)/2,totalH,t,wall,x+(w+2.1)/4,totalH/2,front);
+ // Side and rear walls; window recesses are framed on both storeys.
+ houseWall(t,totalH,d,wall,left,totalH/2,z);
+ houseWall(t,totalH,d,wall,right,totalH/2,z);
+ houseWall(w,totalH,t,wall,x,totalH/2,back);
+ // Entrance frame and hinged timber door.
+ const door=new THREE.Group();door.position.set(x-doorHalf,0,front-.16);
+ const leaf=new THREE.Mesh(new THREE.BoxGeometry(2.02,2.65,.13),mat(0x493523));
+ leaf.position.set(1.01,1.32,-.02);leaf.rotation.y=-.72;door.add(leaf);scene.add(door);
+ box(.16,2.9,.24,trim,x-1.12,1.45,front);
+ box(.16,2.9,.24,trim,x+1.12,1.45,front);
+ box(2.35,.17,.26,trim,x,2.82,front);
+ // Ground floor and upper floor with a clear stairwell opening on the right.
+ const floorMat=mat(0x75634b),floorLower=new THREE.Mesh(new THREE.BoxGeometry(w-.55,.18,d-.55),floorMat);
+ floorLower.position.set(x,.02,z);floorLower.receiveShadow=true;scene.add(floorLower);
+ const gap=stairWidth+.55,sideW=(w-.65-gap)/2;
  for(const side of [-1,1]){
-  const sx=side<0?left:right;
-  houseWall(t,h,(d-2.1)/2,wall,sx,h/2,z-(d+2.1)/4);
-  houseWall(t,h,(d-2.1)/2,wall,sx,h/2,z+(d+2.1)/4);
-  houseWall(t,h-2.15,.32,wall,sx,h-(h-2.15)/2,z);
-  // window sill / lintel trim
-  box(.18,.12,2.2,roof,sx,h-2.15,z);
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(sideW,.22,d-.55),mat(0x75634b));
+  slab.position.set(x+side*(gap/2+sideW/2),floorY,z);slab.receiveShadow=true;slab.castShadow=true;scene.add(slab);
  }
- // Interior floor, open door leaf, frame, and simple cover/furniture.
- const floor=new THREE.Mesh(new THREE.BoxGeometry(w-.5,.18,d-.5),mat(0x75634b));floor.position.set(x,.02,z);floor.receiveShadow=true;scene.add(floor);
- const door=new THREE.Group();door.position.set(x-house.doorHalf,0,front-.12);
- const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.9,2.65,.12),mat(0x493523));leaf.position.set(.95,1.32,-.95);leaf.rotation.y=-1.12;door.add(leaf);scene.add(door);
- box(.16,2.9,.22,roof,x-1.03,1.45,front);
- box(.16,2.9,.22,roof,x+1.03,1.45,front);
- box(2.2,.16,.24,roof,x,2.82,front);
- // Interior furniture kept low enough not to block the doorway or windows.
- const tableX=x-w*.23,tableZ=z-d*.18,crateX=x+w*.22,crateZ=z-d*.22,boxX=x+w*.2,boxZ=z+d*.2;
- box(2.4,.55,1.25,mat(0x514333),tableX,.38,tableZ);
- box(1.3,.8,.7,mat(0x5d604c),crateX,.48,crateZ);
- box(1.1,.7,1.1,mat(0x66543e),boxX,.43,boxZ);
- worldObstacles.push({x:tableX,z:tableZ,hx:1.25,hz:.68,type:"table"},{x:crateX,z:crateZ,hx:.72,hz:.42,type:"crate"},{x:boxX,z:boxZ,hx:.62,hz:.62,type:"box"});
- // Roof slab gives the building a finished exterior; camera collision is handled separately.
- box(w+1,.35,d+1,roof,x,h+.18,z);
+ // Real stepped staircase: ten solid timber/concrete treads rise to the first-floor landing.
+ const stepCount=11,run=(stairFront-stairBack)/stepCount,stepH=floorY/stepCount;
+ for(let i=0;i<stepCount;i++){
+  const step=new THREE.Mesh(new THREE.BoxGeometry(stairWidth,.18,run+.08),mat(i%2?0x76634a:0x826f53));
+  step.position.set(stairX,(i+.5)*stepH,stairFront-(i+.5)*run);
+  step.castShadow=true;step.receiveShadow=true;scene.add(step);
+  const riser=new THREE.Mesh(new THREE.BoxGeometry(stairWidth,stepH, .12),trim);
+  riser.position.set(stairX,(i+.5)*stepH,stairFront-i*run);
+  riser.castShadow=true;scene.add(riser);
+ }
+ // Stair rails and landing guard rails.
+ for(const side of [-1,1]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(.11,.12,stairFront-stairBack),trim);
+  rail.position.set(stairX+side*(stairWidth/2+.12),floorY/2,(stairFront+stairBack)/2);
+  rail.rotation.x=-Math.atan2(floorY,stairFront-stairBack);scene.add(rail);
+  for(let i=0;i<6;i++){
+   const post=new THREE.Mesh(new THREE.BoxGeometry(.09,.92,.09),trim);
+   post.position.set(stairX+side*(stairWidth/2+.12),floorY+.46,stairBack+.3+i*.52);scene.add(post);
+  }
+ }
+ // Upper-floor room walls leave a broad opening over the stair landing.
+ houseWall(w,.18,t,floorMat,x,floorY+.02,back+.8);
+ // Interior furniture on both levels, positioned clear of the entrance and stair route.
+ box(2.3,.56,1.2,mat(0x514333),x-w*.25,.38,z-d*.18);
+ box(1.2,.82,.72,mat(0x5d604c),x-w*.25,floorY+.62,z-d*.20);
+ box(1.6,.72,.85,mat(0x66543e),x-w*.28,floorY+.47,z-d*.34);
+ worldObstacles.push({x:x-w*.25,z:z-d*.18,hx:1.2,hz:.65,type:"table"});
+ // Exterior two-storey windows with dark recess, glass and timber frames.
+ for(const side of [-1,1]){
+  for(const levelY of [1.75,floorY+1.75]){
+   const wx=side<0?left+.17:right-.17;
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(.07,1.05,1.65),glass);
+   pane.position.set(wx,levelY,z-.45);scene.add(pane);
+   for(const dz of [-.88,.0,.88]){
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(.13,1.18,.09),trim);
+    frame.position.set(wx,levelY,z-.45+dz);scene.add(frame);
+   }
+   for(const dy of [-.59,.59]){
+    const frame=new THREE.Mesh(new THREE.BoxGeometry(.13,.09,1.82),trim);
+    frame.position.set(wx,levelY+dy,z-.45);scene.add(frame);
+   }
+   const mullion=new THREE.Mesh(new THREE.BoxGeometry(.15,1.05,.07),trim);
+   mullion.position.set(wx,levelY,z-.45);scene.add(mullion);
+  }
+ }
+ // Front upper windows and balcony-like ledge add a recognisable residential facade.
+ for(const wx of [x-w*.27,x+w*.27]){
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.05,.07),glass);
+  pane.position.set(wx,floorY+1.75,front+.02);scene.add(pane);
+  box(1.75,.1,.14,trim,wx,floorY+1.15,front+.12);
+  for(const dx of [-.82,0,.82])box(.08,1.18,.1,trim,wx+dx,floorY+1.75,front+.08);
+ }
+ // Finished sloped roof with a modest overhang.
+ const roofMesh=new THREE.Mesh(new THREE.BoxGeometry(w+1,.35,d+1),roof);
+ roofMesh.position.set(x,totalH+.2,z);roofMesh.castShadow=true;roofMesh.receiveShadow=true;scene.add(roofMesh);
+ // Ground-floor furniture collisions; upper-floor stair movement is height-aware.
+}
+function houseFloorHeight(px,pz){
+ for(const h of houseBounds){
+  if(!insideHouse(px,pz,h))continue;
+  const onStairs=Math.abs(px-h.stairX)<h.stairWidth*.72&&pz<=h.stairFront+.25&&pz>=h.stairBack-.25;
+  if(onStairs){
+   const progress=THREE.MathUtils.clamp((h.stairFront-pz)/(h.stairFront-h.stairBack),0,1);
+   return progress*h.floorY;
+  }
+  if(pz<h.stairBack+.55)return h.floorY;
+  return 0;
+ }
+ return 0;
 }
 // Open combat area, roads, cover, houses and scattered trees.
 const road=new THREE.Mesh(new THREE.PlaneGeometry(13,230),roadMat);road.rotation.x=-Math.PI/2;road.position.set(0,.015,0);road.receiveShadow=true;scene.add(road);
@@ -126,6 +192,7 @@ function moveEntityWithHouseCollision(entity,dir,speed,dt){
  const ox=entity.position.x,oz=entity.position.z,dx=dir.x*speed*dt,dz=dir.z*speed*dt;
  if(canOccupyWorld(ox+dx,oz,entity))entity.position.x=ox+dx;
  if(canOccupyWorld(entity.position.x,oz+dz,entity))entity.position.z=oz+dz;
+ if(entity===player&&!isJumping)entity.position.y=houseFloorHeight(entity.position.x,entity.position.z);
  return Math.abs(entity.position.x-ox)+Math.abs(entity.position.z-oz)>.0001;
 }
 function moveWithHouseCollision(dir,speed,dt){moveEntityWithHouseCollision(player,dir,speed,dt)}
@@ -396,7 +463,7 @@ function setCrouch(){crouched=!crouched;$("crouch").classList.toggle("on",crouch
 function playCharacterAction(action){if(!action)return;action.reset();action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;action.setEffectiveWeight(1);action.fadeIn(.08).play()}function jump(){if(!isJumping&&gameStarted){jumpV=6;isJumping=true;playCharacterAction(playerJumpAction);playTone(260,.07,"triangle",.018)}}
 function update(dt){if(!gameStarted||gameOver)return;if(playerDying){playerDeathElapsed+=dt;if(playerMixer)playerMixer.update(dt);if(!player.userData.deathAction){const t=THREE.MathUtils.clamp(playerDeathElapsed/1.15,0,1),ease=t*t*(3-2*t);player.rotation.z=1.42*ease}if(playerDeathElapsed>=1.4)endGame(false);return;}
  updateAutoAim(dt);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const dir=forward.clone().multiplyScalar(moveY).add(right.multiplyScalar(moveX));if(dir.lengthSq()>1)dir.normalize();const speed=crouched?1.5:(sprinting||autoSprint)?4.4:2.7;moveWithHouseCollision(dir,speed,dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-92,92);player.position.z=THREE.MathUtils.clamp(player.position.z,-92,92);player.rotation.y=((aiming||fireHeld)?yaw:(dir.lengthSq()>.01?Math.atan2(-dir.x,-dir.z):yaw))+Math.PI;applyCharacterPose(player,true);if(playerMixer){const moving=dir.lengthSq()>.01;const walkAction=playerWalkAction||playerMoveAction;const runAction=playerRunAction;if(playerIdleAction)playerIdleAction.setEffectiveWeight(moving?0:1);if(runAction&&walkAction&&runAction!==walkAction){walkAction.setEffectiveWeight(moving&&!(sprinting||autoSprint)?1:0);runAction.setEffectiveWeight(moving&&(sprinting||autoSprint)?1:0);walkAction.timeScale=1;runAction.timeScale=1.08;}else{const movingAction=playerMoveAction||playerIdleAction;if(movingAction&&movingAction!==playerIdleAction){movingAction.setEffectiveWeight(moving?1:0);movingAction.timeScale=sprinting?1.25:1;}}if(player.userData.crouchAction)player.userData.crouchAction.setEffectiveWeight(crouched?1:0);if(playerAimAction){if(aiming&&!playerAimAction.isRunning())playerAimAction.reset().fadeIn(.15).play();if(!aiming&&playerAimAction.isRunning())playerAimAction.fadeOut(.15)}playerMixer.update(dt);if(playerShootAction&&playerShootAction.isRunning()){playerShootAction.setEffectiveWeight(moving||crouched?.38:1);}}if(isReloading)applyFallbackReloadPose(player,true,1.55-reloadTimer);applyCharacterPose(player,true);weapon.position.y=aiming?.16:0;weapon.position.z=recoil*.42+(aiming?-.08:0);weapon.rotation.x=(aiming?-.055:0)-recoil;weapon.rotation.y=Math.PI;
- if(isJumping){player.position.y+=jumpV*dt;jumpV-=14*dt;if(player.position.y<=0){player.position.y=0;isJumping=false}}
+ if(isJumping){player.position.y+=jumpV*dt;jumpV-=14*dt;if(player.position.y<=houseFloorHeight(player.position.x,player.position.z)){player.position.y=houseFloorHeight(player.position.x,player.position.z);isJumping=false}}
  const now=performance.now();if(isReloading){reloadTimer-=dt;if(reloadTimer<=0){const magSize=weaponData[weaponType].mag;const n=Math.min(magSize-ammo,reserve);ammo+=n;reserve-=n;weaponData[weaponType].ammo=ammo;weaponData[weaponType].reserve=reserve;isReloading=false;if(playerReloadAction&&playerReloadAction.isRunning())playerReloadAction.fadeOut(.1);updateUI();toast("RELOADED")}}if(fireHeld&&!isReloading)shoot();recoil=Math.max(0,recoil-dt*1.7);firePose=Math.max(0,firePose-dt);weapon.position.z=recoil*.42+(aiming?-.08:0);weapon.rotation.x=(aiming?-.055:0)-recoil;if(weapon.userData.flashLight&&weapon.userData.flash&&now>weapon.userData.flash.userData.until){weapon.userData.flashLight.intensity=0;weapon.userData.flash.visible=false;}
  for(let i=0;i<enemies.length;i++){const e=enemies[i];if(e.userData.enemyGun&&e.userData.enemyGun.userData.flashUntil&&performance.now()>e.userData.enemyGun.userData.flashUntil){e.userData.enemyGun.userData.flash.visible=false;if(e.userData.enemyGun.userData.flashLight)e.userData.enemyGun.userData.flashLight.intensity=0;e.userData.enemyGun.userData.flashUntil=0;}if(e.userData.healthBar)e.userData.healthBar.quaternion.copy(camera.quaternion);if(e.userData.dead){if(e.userData.mixer)e.userData.mixer.update(dt);if(applyDeathFall(e,dt)){const lootAt=e.position.clone();scene.remove(e);enemies.splice(i,1);i--;dropLoot(lootAt);kills++;updateUI();if(enemies.length===0){showLevelComplete()}}continue;}const to=player.position.clone().sub(e.position);const dist=to.length();if(e.userData.reloading){e.userData.reloadTimer-=dt;if(e.userData.mixer)e.userData.mixer.update(dt);applyFallbackReloadPose(e,true,1.8-e.userData.reloadTimer);if(e.userData.reloadTimer<=0){e.userData.reloading=false;e.userData.magAmmo=30;if(e.userData.reloadAction&&e.userData.reloadAction.isRunning())e.userData.reloadAction.fadeOut(.12)}continue}if(e.userData.magAmmo<=0){e.userData.reloading=true;e.userData.reloadTimer=1.8;if(e.userData.aimAction&&e.userData.aimAction.isRunning())e.userData.aimAction.fadeOut(.1);if(e.userData.reloadAction){e.userData.reloadAction.reset();e.userData.reloadAction.setLoop(THREE.LoopOnce,1);e.userData.reloadAction.clampWhenFinished=true;e.userData.reloadAction.setEffectiveWeight(1);e.userData.reloadAction.fadeIn(.12).play()}continue}const difficulty=level<=2?"EASY":level<=4?"MEDIUM":"HARD";const skill=difficulty==="EASY"?.72:difficulty==="MEDIUM"?1:1.22;e.userData.flankTimer-=dt;e.userData.brainTimer-=dt;if(e.userData.brainTimer<=0){e.userData.brainTimer=.55+Math.random()*.45;if(Math.random()<.48)e.userData.flankSign*=-1;const canSeePlayer=dist<52&&hasClearSight(e,player);const heardGunfire=performance.now()-lastShot<7500&&dist<78;if(canSeePlayer||heardGunfire){e.userData.alerted=true;e.userData.searchTimer=canSeePlayer?11:7;e.userData.lastKnownPlayer.copy(player.position);}else if(e.userData.alerted){e.userData.searchTimer-=.7;if(e.userData.searchTimer<=0)e.userData.alerted=false;}if(!e.userData.alerted)e.userData.patrolAngle+=((Math.random()-.5)*1.2);}const underFire=performance.now()-lastShot<1350||fireHeld;if(underFire&&e.userData.coverTimer<=0){let best=null,bestScore=Infinity;for(const h of houseBounds){const center=new THREE.Vector3(h.x,0,h.z),away=center.clone().sub(player.position);if(away.length()<.1)continue;away.normalize();const p=center.clone().addScaledVector(away,Math.max(h.w,h.d)*.5+2.2);const score=e.position.distanceTo(p)+player.position.distanceTo(center)*.08;if(score<bestScore){bestScore=score;best=p}}if(best&&bestScore<dist+24){e.userData.coverPoint=best;e.userData.coverTimer=2.2+Math.random()*1.2;}}else if(!underFire&&e.userData.coverTimer>0)e.userData.coverTimer=Math.max(0,e.userData.coverTimer-dt);const usingCover=!!e.userData.coverPoint&&e.userData.coverTimer>0;const retreat=dist<12;const approach=dist>19;const flankTarget=player.position.clone().add(new THREE.Vector3(-Math.sin(yaw+e.userData.flankSign*1.05),0,-Math.cos(yaw+e.userData.flankSign*1.05)).multiplyScalar(15));const patrolTarget=e.userData.homePosition.clone().add(new THREE.Vector3(Math.cos(e.userData.patrolAngle)*9,0,Math.sin(e.userData.patrolAngle)*9));const searchTarget=e.userData.lastKnownPlayer||player.position;const tacticalTarget=usingCover?e.userData.coverPoint:(e.userData.alerted?((dist>12&&dist<24)?flankTarget:searchTarget):patrolTarget);const enemyMoving=usingCover||e.userData.alerted||e.position.distanceTo(patrolTarget)>2.2;if(e.userData.idleAction&&e.userData.moveAction&&e.userData.idleAction!==e.userData.moveAction){const walk=e.userData.walkAction||e.userData.moveAction,run=e.userData.runAction;const runNow=enemyMoving&&dist>25&&!!run;if(walk&&walk!==e.userData.idleAction)walk.setEffectiveWeight(enemyMoving&&!runNow?1:0);if(run&&run!==walk)run.setEffectiveWeight(runNow?1:0);e.userData.idleAction.setEffectiveWeight(enemyMoving?0:1);if(walk)walk.timeScale=enemyMoving?1.05:.8;if(run)run.timeScale=1.12;}if(e.userData.mixer)e.userData.mixer.update(dt);if(e.userData.hitTimer>0){e.userData.hitTimer=Math.max(0,e.userData.hitTimer-dt);const t=e.userData.hitTimer/.34;e.rotation.z=(e.userData.hitLean||.2)*Math.sin((1-t)*Math.PI)*t;}else e.rotation.z=THREE.MathUtils.damp(e.rotation.z,0,9,dt);const toward=to.clone().normalize();const side=new THREE.Vector3(-toward.z,0,toward.x);if(enemyMoving){const moveTarget=usingCover?tacticalTarget:(e.userData.alerted?((dist>12&&dist<24)?flankTarget:(retreat?e.position.clone().add(toward.clone().negate().multiplyScalar(12)):searchTarget)):patrolTarget);const desired=moveTarget.clone().sub(e.position);desired.y=0;const desiredDist=desired.length();const travel=desiredDist>.1?desired.normalize():new THREE.Vector3();const travelSpeed=(e.userData.speed||1.3)*(difficulty==="HARD"?1.22:difficulty==="MEDIUM"?1:.82)*(retreat ? .82 : usingCover ? .88 : 1)*(e.userData.hitTimer>0?.48:1);let moved=false;if(desiredDist>(usingCover?1.8:2.4)){moved=moveEntityWithHouseCollision(e,travel,travelSpeed,dt);if(!moved){const route=findEnemyPathDirection(e,moveTarget,travel,travelSpeed,dt);if(route)moved=moveEntityWithHouseCollision(e,route,travelSpeed,dt);}}if(!moved){e.userData.pathTimer-=dt;if(e.userData.pathTimer<=0){e.userData.pathSide*=-1;e.userData.pathTimer=1.1+Math.random()*1.2}const sidestep=side.clone().multiplyScalar(e.userData.pathSide||1);if(!moveEntityWithHouseCollision(e,sidestep,(e.userData.speed||1.3)*.9,dt))moveEntityWithHouseCollision(e,sidestep.multiplyScalar(-1),(e.userData.speed||1.3)*.9,dt)}}const aimTo=player.position.clone().sub(e.position);e.rotation.y=Math.atan2(-aimTo.x,-aimTo.z);const facing=new THREE.Vector3(-Math.sin(e.rotation.y),0,-Math.cos(e.rotation.y));const facingDot=facing.dot(aimTo.clone().normalize());e.userData.cooldown-=dt;const clearSight=dist<=32&&dist>=5&&facingDot>0.97&&hasClearSight(e,player)&&!usingCover;if(e.userData.aimAction){if(clearSight&&!e.userData.aimAction.isRunning())e.userData.aimAction.reset().fadeIn(.16).play();else if(!clearSight&&e.userData.aimAction.isRunning())e.userData.aimAction.fadeOut(.18)}if(clearSight&&e.userData.cooldown<=0){enemyFire(e);e.userData.cooldown=(difficulty==="HARD"?.95:difficulty==="MEDIUM"?1.45:2.05)+Math.random()*(difficulty==="HARD"?.7:1.1)}}
  collectLoot();if(weapon.userData.flash.visible&&performance.now()>weapon.userData.flash.userData.until)weapon.userData.flash.visible=false;
