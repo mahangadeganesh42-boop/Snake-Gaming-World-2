@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#10251b">
-<title>SNAKE WORLD</title>
+<title>BATTLEFIELD SURVIVAL</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b18;color:#fff;font-family:Arial,sans-serif;touch-action:none}
 #world{position:fixed;inset:0;z-index:0}#world canvas{display:block;width:100%;height:100%}
@@ -51,12 +51,12 @@
 </style>
 </head>
 <body>
-<div id="introScreen"><div class="introGlow"></div><div class="introTitle">SNAKE WORLD</div><div class="introName">GANESH MAHANGADE</div><div class="introSub">OFFLINE FOREST ADVENTURE</div><div class="introHint">TAP TO CONTINUE</div></div>
-<div id="mainMenu"><div class="menuCard"><div class="menuLogo">SNAKE WORLD</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button><button class="lobbyBtn secondary" id="levelsMenuBtn">🏆 LEVELS</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
+<div id="introScreen"><div class="introGlow"></div><div class="introTitle">BATTLEFIELD SURVIVAL</div><div class="introName">GANESH MAHANGADE</div><div class="introSub">SURVIVAL • THIRD PERSON SHOOTER</div><div class="introHint">TAP TO CONTINUE</div></div>
+<div id="mainMenu"><div class="menuCard"><div class="menuLogo">BATTLEFIELD SURVIVAL</div><div class="menuOwner">GANESH MAHANGADE</div><button class="lobbyBtn" id="startGameBtn">▶ START GAME</button><div class="menuGrid"><button class="lobbyBtn secondary" id="settingsMenuBtn">⚙ SETTINGS</button><button class="lobbyBtn secondary" id="characterMenuBtn">🧍 CHARACTER</button><button class="lobbyBtn secondary" id="missionsMenuBtn">📋 MISSIONS</button><button class="lobbyBtn secondary" id="shopMenuBtn">🛒 SHOP</button><button class="lobbyBtn secondary" id="levelsMenuBtn">🏆 LEVELS</button></div><div style="margin-top:14px;color:#c5d6c6;font-size:10px;letter-spacing:2px">PLAY ANYTIME • NO INTERNET REQUIRED</div></div></div>
 
 <div id="world"></div>
 <div class="hud">
- <div class="top"><div class="brand">🌲 SNAKE WORLD</div><div class="stats">
+ <div class="top"><div class="brand">BATTLEFIELD SURVIVAL</div><div class="stats">
   <div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div><div class="pill"><small>HEALTH</small><b id="health">100</b></div>
  </div></div>
  <div class="mission"><strong id="missionTitle">LEVEL 1 • Combat Mission</strong><p id="missionText">दुश्मनों को हराकर मिशन पूरा करें।</p><div class="bar"><i id="progress"></i></div></div>
@@ -73,7 +73,7 @@
  <div id="editHint">बटन को पकड़कर अपनी जगह बदलें • DONE दबाएँ</div>
  <div id="toast"></div>
 </div>
-<div class="panel" id="panel"><h2 id="panelTitle">SNAKE WORLD</h2><div id="panelBody"></div><button id="panelClose" class="secondary">CLOSE</button></div>
+<div class="panel" id="panel"><h2 id="panelTitle">BATTLEFIELD SURVIVAL</h2><div id="panelBody"></div><button id="panelClose" class="secondary">CLOSE</button></div>
 <script>
 (function(){
   function openLobby(){
