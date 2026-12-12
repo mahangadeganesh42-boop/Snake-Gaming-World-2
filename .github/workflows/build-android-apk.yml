@@ -3,7 +3,7 @@ name: Build Snake World APK
 on:
   push:
     branches:
-      - android-app-development
+      - main
   workflow_dispatch:
 
 permissions:
