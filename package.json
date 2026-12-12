@@ -1,8 +1,8 @@
 {
-  "name": "battlefield-survival",
+  "name": "snake-world",
   "version": "1.0.0",
   "private": true,
-  "description": "Offline third-person battle royale survival game",
+  "description": "Snake World 3D forest adventure Android game",
   "scripts": {
     "build:web": "vite build --base=./ --outDir www",
     "android:sync": "npm run build:web && cap sync android",

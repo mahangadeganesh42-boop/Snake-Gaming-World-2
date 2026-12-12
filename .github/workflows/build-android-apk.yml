@@ -1,0 +1,74 @@
+name: Build Snake World APK
+
+on:
+  push:
+    branches:
+      - android-app-development
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web game files
+        run: npm run build:web
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync game into Android app
+        run: npx cap sync android
+
+      - name: Lock game to landscape orientation
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          xml = path.read_text()
+          pattern = r'<activity\b(?=[^>]*android:name="[^"]*MainActivity")[^>]*>'
+          match = re.search(pattern, xml, re.DOTALL)
+          if not match:
+              raise SystemExit("MainActivity entry not found in AndroidManifest.xml")
+          tag = match.group(0)
+          if "android:screenOrientation=" not in tag:
+              updated = tag[:-1] + ' android:screenOrientation="landscape">'
+              xml = xml[:match.start()] + updated + xml[match.end():]
+              path.write_text(xml)
+          print("MainActivity is configured for landscape.")
+          PY
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: snake-world-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,6 +1,6 @@
 {
-  "appId": "com.ganesh.battlefieldsurvival",
-  "appName": "Battlefield Survival",
+  "appId": "com.snakegamingworld.game",
+  "appName": "Snake World",
   "webDir": "www",
   "bundledWebRuntime": false
 }
