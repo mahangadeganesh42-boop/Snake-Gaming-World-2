@@ -18,7 +18,7 @@
 .stick{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#d5f3dfaa;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
 .actions{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto;max-height:48vh;overflow:auto}
 .act{height:66px;border-radius:50%;border:2px solid #e3f6dc99;background:#0a251dcc;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.small:active{transform:scale(.95);background:#326c48}.act.active{background:#b07824;border-color:#ffe59a;box-shadow:0 0 0 3px #f6c85b55,0 3px 12px #0009}
-#collect{background:#b07824e8}#build{background:#237b55e8}
+#build{background:#237b55e8}
 .camera{position:absolute;right:12px;top:158px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52vw;pointer-events:auto}.small{border:1px solid #e4f6df77;background:#0a251dcc;color:#fff;border-radius:9px;padding:9px 10px;font-size:10px;font-weight:bold}
 .menu{position:absolute;left:10px;top:158px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}.menu button{border:1px solid #d5f2d455;background:#0a251dcc;color:#fff;border-radius:8px;padding:8px 9px;font-size:10px;font-weight:bold}
 .panel{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,440px);max-height:80vh;overflow:auto;background:#10271ff5;border:1px solid #bce9c477;border-radius:16px;padding:16px;box-shadow:0 12px 45px #000c;display:none;pointer-events:auto}
@@ -57,7 +57,7 @@
 <div id="world"></div>
 <div class="hud">
  <div class="top"><div class="brand">🌲 SNAKE WORLD</div><div class="stats">
-  <div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div><div class="pill"><small>APPLES</small><b id="apples">0/10</b></div><div class="pill"><small>HEALTH</small><b id="health">100</b></div>
+  <div class="pill"><small>LEVEL</small><b id="level">1</b></div><div class="pill"><small>COINS</small><b id="coins">0</b></div><div class="pill"><small>HEALTH</small><b id="health">100</b></div>
  </div></div>
  <div class="mission"><strong id="missionTitle">LEVEL 1 • जंगल की सफाई</strong><p id="missionText">10 सेब इकट्ठा करो और 3 चूहे पकड़ो।</p><div class="bar"><i id="progress"></i></div></div>
  <canvas id="minimap" width="128" height="128"></canvas>
@@ -68,7 +68,7 @@
  <div class="camera" id="camera"><button class="small" id="zoomOut">CAM −</button><button class="small" id="zoomIn">CAM +</button><button class="small" id="lookBack">LOOK BACK</button><button class="small" id="cameraMode">THIRD PERSON</button><button class="small" id="cameraReset">RESET CAM</button></div>
  <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
  <div class="actions" id="actions">
-  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="catch">CATCH</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button><button class="act" id="aim">AIM</button><button class="act" id="shoot">🔫 FIRE</button><button class="act" id="fight">⚔ MELEE</button><button class="act" id="interact">DOOR / STAIRS</button>
+  <button class="act" id="jump">JUMP</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button><button class="act" id="aim">AIM</button><button class="act" id="shoot">🔫 FIRE</button><button class="act" id="fight">⚔ MELEE</button><button class="act" id="interact">DOOR / STAIRS</button>
  </div>
  <div id="editHint">बटन को पकड़कर अपनी जगह बदलें • DONE दबाएँ</div>
  <div id="toast"></div>
