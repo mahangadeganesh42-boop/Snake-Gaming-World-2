@@ -16,7 +16,7 @@
 #minimap{position:absolute;right:10px;top:60px;width:88px;height:88px;border:1px solid #d5f2d477;border-radius:10px;background:#09251dcc;display:none}
 .joystick{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;background:#0b251d88;border:2px solid #d7f4d866;pointer-events:auto;touch-action:none}
 .stick{position:absolute;left:50%;top:50%;width:52px;height:52px;transform:translate(-50%,-50%);border-radius:50%;background:#d5f3dfaa;border:2px solid #fff9;box-shadow:0 3px 12px #0008}
-.actions{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto}
+.actions{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,76px);gap:8px;pointer-events:auto;max-height:48vh;overflow:auto}
 .act{height:66px;border-radius:50%;border:2px solid #e3f6dc99;background:#0a251dcc;color:white;font-weight:900;font-size:10px;box-shadow:0 3px 12px #0009;touch-action:manipulation}.act:active,.small:active{transform:scale(.95);background:#326c48}.act.active{background:#b07824;border-color:#ffe59a;box-shadow:0 0 0 3px #f6c85b55,0 3px 12px #0009}
 #collect{background:#b07824e8}#build{background:#237b55e8}
 .camera{position:absolute;right:12px;top:158px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;max-width:52vw;pointer-events:auto}.small{border:1px solid #e4f6df77;background:#0a251dcc;color:#fff;border-radius:9px;padding:9px 10px;font-size:10px;font-weight:bold}
@@ -25,7 +25,7 @@
 .panel h2{margin:0 0 10px;color:#f5d27a}.panel p{font-size:13px;line-height:1.5;color:#d7e6dc}.panel button{background:#e9c56d;color:#18251c;border:0;border-radius:9px;padding:10px 13px;font-weight:bold;margin:4px}.panel button.secondary{background:#385747;color:#fff}.panel .item{display:flex;align-items:center;justify-content:space-between;padding:9px;border-bottom:1px solid #ffffff20;font-size:13px}
 #toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);background:#071b19e8;padding:12px 18px;border:1px solid #e8d18a;border-radius:12px;font-weight:bold;display:none;text-align:center;max-width:85vw}
 #editHint{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#081d18dd;padding:8px 12px;border-radius:9px;font-size:11px;display:none}
-@media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:6px;right:8px}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
+@media(max-width:390px){.joystick{width:108px;height:108px;left:12px}.stick{width:46px;height:46px}.actions{grid-template-columns:repeat(2,66px);gap:5px;right:8px;max-height:48vh}.act{width:66px;height:60px;font-size:9px}.mission{top:57px}.menu{top:157px}.camera{top:157px}}
 
 #introScreen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,#315b3790 0%,#10271dba 48%,#050d0bdc 100%);text-align:center}
 #introScreen:before,#introScreen:after{content:"";position:absolute;width:70vmax;height:70vmax;border:1px solid #d9edb522;border-radius:50%;animation:orbit 18s linear infinite}
@@ -68,7 +68,7 @@
  <div class="camera" id="camera"><button class="small" id="zoomOut">CAM −</button><button class="small" id="zoomIn">CAM +</button><button class="small" id="lookBack">LOOK BACK</button><button class="small" id="cameraMode">THIRD PERSON</button><button class="small" id="cameraReset">RESET CAM</button></div>
  <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
  <div class="actions" id="actions">
-  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="catch">CATCH</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button><button class="act" id="fight">⚔ FIGHT</button><button class="act" id="shoot">🔫 SHOOT</button>
+  <button class="act" id="jump">JUMP</button><button class="act" id="collect">COLLECT</button><button class="act" id="catch">CATCH</button><button class="act" id="build">BUILD</button><button class="act" id="sprint">SPRINT</button><button class="act" id="crouch">CROUCH</button><button class="act" id="aim">AIM</button><button class="act" id="shoot">🔫 FIRE</button><button class="act" id="fight">⚔ MELEE</button><button class="act" id="interact">DOOR / STAIRS</button>
  </div>
  <div id="editHint">बटन को पकड़कर अपनी जगह बदलें • DONE दबाएँ</div>
  <div id="toast"></div>
